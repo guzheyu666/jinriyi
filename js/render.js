@@ -297,7 +297,7 @@
 
     if (sForm) {
       var savedSettings = readJSON(SETTINGS_KEY);
-      if (savedSettings.city) sForm.querySelector('input[name="city"]').value = savedSettings.city;
+      if (savedSettings.city) sForm.querySelector('[name="city"]').value = savedSettings.city;
       if (savedSettings.time) sForm.querySelector('input[name="time"]').value = savedSettings.time;
       if (savedSettings.way) {
         var wayRadio = sForm.querySelector('input[name="way"][value="' + savedSettings.way + '"]');
@@ -307,7 +307,7 @@
       sForm.addEventListener('submit', function (event) {
         event.preventDefault();
         var saved = {
-          city: sForm.querySelector('input[name="city"]').value.trim(),
+          city: sForm.querySelector('[name="city"]').value,
           time: sForm.querySelector('input[name="time"]').value,
           way: checkedValue(sForm, 'way')
         };
