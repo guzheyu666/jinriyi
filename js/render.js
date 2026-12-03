@@ -1,10 +1,14 @@
 /* render.js —— 按页面分工的小逻辑。
-   数据只有一处来源：localStorage 里的 jryi.checkins（打卡记录）和 jryi.feedback（照做了/没照做）。 */
+   数据分两处：
+   1. data/ 文件夹里的模拟数据（天气、三条建议）——页面内容从那里读，改数据不用改页面；
+   2. localStorage 里用户自己产生的数据（打卡、反馈、档案、设置）——存本机，刷新不丢。 */
 (function () {
   'use strict';
 
   var KEY = 'jryi.checkins';
   var FEEDBACK_KEY = 'jryi.feedback';
+  var PROFILE_KEY = 'jryi.profile';
+  var SETTINGS_KEY = 'jryi.settings';
   var MOOD = { 1: '很糟', 2: '不太好', 3: '一般', 4: '还不错', 5: '很好' };
   var page = document.body.dataset.page;   // 靠 body 上的 data-page 判断现在在哪一页
 
@@ -41,15 +45,81 @@
     return e;
   }
 
-  /* ---------- 首页：三条建议的「照做了 / 没照做」 ---------- */
+  // 一组同名 radio 里，被选中的那个的值
+  function checkedValue(root, name) {
+    var el = root.querySelector('input[name="' + name + '"]:checked');
+    return el ? el.value : '';
+  }
+
+  // 表单末尾那句提示；没有就现做一个
+  function getTip(form) {
+    var tip = form.querySelector('.tip');
+    if (!tip) {
+      tip = make('p', '', 'tip');
+      form.appendChild(tip);
+    }
+    return tip;
+  }
+
+  /* ---------- 首页：天气 + 三条建议（数据都在 data/ 里） ---------- */
 
   if (page === 'index') {
-    var articles = document.querySelectorAll('main article');
+    // 设置里存的城市会顶掉天气假数据里的默认城市
+    var savedCity = readJSON(SETTINGS_KEY).city;
 
+    var weather = window.JRYI_WEATHER || { city: '杭州', condition: '阴天', items: [] };
+    var city = savedCity || weather.city;
+
+    var wTitle = document.getElementById('weather-title');
+    if (wTitle) wTitle.textContent = '今天' + city + '是' + weather.condition;
+
+    var wList = document.getElementById('weather-list');
+    if (wList && weather.items) {
+      for (var wi = 0; wi < weather.items.length; wi++) {
+        var wItem = weather.items[wi];
+        wList.appendChild(make('dt', wItem.name));
+        // 「城市」那一格用设置里存的城市，其余照抄数据
+        wList.appendChild(make('dd', wItem.name === '城市' ? city : wItem.value));
+      }
+    }
+
+    var host = document.getElementById('advice-list');
+    var advice = window.JRYI_ADVICE || [];
+    for (var ai = 0; ai < advice.length; ai++) {
+      var one = advice[ai];
+
+      var article = make('article');
+      article.setAttribute('data-key', one.key);
+      article.appendChild(make('h3', one.title));
+      article.appendChild(make('p', one.text));
+
+      var why = make('p');
+      var whyLink = make('a', '为什么这么说 →');
+      whyLink.href = 'card.html';
+      why.appendChild(whyLink);
+      article.appendChild(why);
+
+      var row = make('p');
+      var done = make('button', '照做了');
+      done.type = 'button';
+      done.setAttribute('data-value', 'done');
+      var skip = make('button', '没照做');
+      skip.type = 'button';
+      skip.setAttribute('data-value', 'skip');
+      row.appendChild(done);
+      row.appendChild(skip);
+      article.appendChild(row);
+
+      host.appendChild(article);
+    }
+
+    // 「照做了 / 没照做」：接在渲染之后，才能找到刚画出来的按钮
+    var articles = document.querySelectorAll('#advice-list article');
     for (var i = 0; i < articles.length; i++) {
-      (function (article, key) {
+      (function (article) {
+        var key = article.getAttribute('data-key');
         var buttons = article.querySelectorAll('button');
-        if (buttons.length < 2) return;
+        if (!key || buttons.length < 2) return;
 
         var today = readJSON(FEEDBACK_KEY)[todayKey()] || {};
 
@@ -60,24 +130,21 @@
           }
         }
 
-        function save(value) {
-          var all = readJSON(FEEDBACK_KEY);
-          var day = all[todayKey()] || {};
-          day[key] = day[key] === value ? '' : value;   // 再点一次就取消
-          all[todayKey()] = day;
-          writeJSON(FEEDBACK_KEY, all);
-          today = day;   // 只更新本页这一条的记录对象
-          paint();
-        }
-
         for (var b = 0; b < buttons.length; b++) {
           buttons[b].addEventListener('click', function () {
-            save(this.getAttribute('data-value'));
+            var value = this.getAttribute('data-value');
+            var all = readJSON(FEEDBACK_KEY);
+            var day = all[todayKey()] || {};
+            day[key] = day[key] === value ? '' : value;   // 再点一次就取消
+            all[todayKey()] = day;
+            writeJSON(FEEDBACK_KEY, all);
+            today = day;
+            paint();
           });
         }
 
         paint();
-      })(articles[i], ['wear', 'eat', 'do'][i]);
+      })(articles[i]);
     }
   }
 
@@ -90,12 +157,8 @@
       form.addEventListener('submit', function (event) {
         event.preventDefault();   // 先拦住默认的「刷新并清空」
 
+        var tip = getTip(form);
         var mood = form.querySelector('input[name="mood"]:checked');
-        var tip = form.querySelector('.tip');
-        if (!tip) {
-          tip = make('p', '', 'tip');
-          form.appendChild(tip);
-        }
 
         if (!mood) {
           tip.textContent = '先选一个心情，其它都可以空着。';
@@ -175,22 +238,82 @@
 
     // 发现列表：有数据就从 mock 渲染，没有就保留页面上写死的两条
     var findings = window.JRYI_MOCK && window.JRYI_MOCK.findings;
-    var host = document.querySelector('section[aria-labelledby="findings-title"]');
-    if (findings && host) {
-      var h2 = host.querySelector('h2');
-      host.innerHTML = '';
-      if (h2) host.appendChild(h2);
+    var host2 = document.querySelector('section[aria-labelledby="findings-title"]');
+    if (findings && host2) {
+      var h2 = host2.querySelector('h2');
+      host2.innerHTML = '';
+      if (h2) host2.appendChild(h2);
       for (var f = 0; f < findings.length; f++) {
-        var article = make('article');
-        article.appendChild(make('h3', findings[f].title));
-        article.appendChild(make('p', findings[f].detail));
+        var fArticle = make('article');
+        fArticle.appendChild(make('h3', findings[f].title));
+        fArticle.appendChild(make('p', findings[f].detail));
         var link = make('p');
         var a2 = make('a', '看依据 →');
         a2.href = findings[f].link;
         link.appendChild(a2);
-        article.appendChild(link);
-        host.appendChild(article);
+        fArticle.appendChild(link);
+        host2.appendChild(fArticle);
       }
+    }
+  }
+
+  /* ---------- 个人档案：打开时回填，提交时保存 ---------- */
+
+  if (page === 'profile') {
+    var pForm = document.querySelector('form');
+
+    if (pForm) {
+      // 打开页面：把上次存的选择填回表单
+      var savedProfile = readJSON(PROFILE_KEY);
+      if (savedProfile.cold) pForm.querySelector('select[name="cold"]').value = savedProfile.cold;
+      if (savedProfile.sleep) pForm.querySelector('select[name="sleep"]').value = savedProfile.sleep;
+      var names = ['commute', 'stomach', 'skin'];
+      for (var n = 0; n < names.length; n++) {
+        if (savedProfile[names[n]]) {
+          var radio = pForm.querySelector('input[name="' + names[n] + '"][value="' + savedProfile[names[n]] + '"]');
+          if (radio) radio.checked = true;
+        }
+      }
+
+      pForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var saved = {
+          cold: pForm.querySelector('select[name="cold"]').value,
+          sleep: pForm.querySelector('select[name="sleep"]').value,
+          commute: checkedValue(pForm, 'commute'),
+          stomach: checkedValue(pForm, 'stomach'),
+          skin: checkedValue(pForm, 'skin')
+        };
+        writeJSON(PROFILE_KEY, saved);
+        getTip(pForm).textContent = '已保存，刷新页面也不会丢。';
+      });
+    }
+  }
+
+  /* ---------- 设置：打开时回填，提交时保存 ---------- */
+
+  if (page === 'settings') {
+    var sForm = document.querySelector('form');
+
+    if (sForm) {
+      var savedSettings = readJSON(SETTINGS_KEY);
+      if (savedSettings.city) sForm.querySelector('input[name="city"]').value = savedSettings.city;
+      if (savedSettings.time) sForm.querySelector('input[name="time"]').value = savedSettings.time;
+      if (savedSettings.way) {
+        var wayRadio = sForm.querySelector('input[name="way"][value="' + savedSettings.way + '"]');
+        if (wayRadio) wayRadio.checked = true;
+      }
+
+      sForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var saved = {
+          city: sForm.querySelector('input[name="city"]').value.trim(),
+          time: sForm.querySelector('input[name="time"]').value,
+          way: checkedValue(sForm, 'way')
+        };
+        writeJSON(SETTINGS_KEY, saved);
+        getTip(sForm).textContent = '已保存。回首页看看天气的城市变了没有。';
+      });
     }
   }
 })();
