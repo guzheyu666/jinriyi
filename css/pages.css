@@ -1,7 +1,29 @@
 /* pages.css —— 只放「某一页跟别页不一样」的样式
    选择器用了 section 上的 aria-labelledby，等于给区块起了个名字，不改 HTML 也能精准选中。 */
 
-/* ---------- 首页：天气概况 ---------- */
+/* ---------- 首页：天气概况（一块「今日卡」） ---------- */
+
+section[aria-labelledby="weather-title"] {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(168deg, #f6f8f5 0%, #e4ebe7 100%);
+  border: 1px solid #d3dcd6;
+  border-radius: 16px;
+  padding: var(--sp-4);
+}
+
+/* 右上角一团很淡的暖光：纯装饰，不承载信息，所以不放进 HTML */
+section[aria-labelledby="weather-title"]::after {
+  content: "";
+  position: absolute;
+  inset-block-start: -52px;
+  inset-inline-end: -34px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(196, 118, 28, 0.3) 0%, rgba(196, 118, 28, 0) 70%);
+  pointer-events: none;
+}
 
 section[aria-labelledby="weather-title"] h2 {
   font-size: var(--fs-lead);
@@ -35,12 +57,27 @@ section[aria-labelledby="weather-title"] dd:nth-of-type(2) {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- 首页：三条建议 ---------- */
+/* ---------- 首页：三条建议（各一张纸白卡） ---------- */
+
+/* 建议区上面那条分隔线去掉：天气卡和第一张建议卡之间靠留白分开就够了 */
+section[aria-labelledby="advice-title"] {
+  margin-block-start: var(--sp-5);
+  padding-block-start: 0;
+  border-top: 0;
+}
 
 section[aria-labelledby="advice-title"] h2 {
   font-size: var(--fs-s);
   color: var(--ink-2);
   font-weight: 600;
+}
+
+section[aria-labelledby="advice-title"] article {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: var(--sp-4);
+  margin-block-start: var(--sp-3);
 }
 
 section[aria-labelledby="advice-title"] article h3 {
@@ -86,11 +123,26 @@ section[aria-labelledby="vote-title"] p:last-child {
 
 /* ---------- 打卡 / 档案 / 设置：表单 ---------- */
 
+/* 表单整体也是「一块面」：打卡、档案、设置三页共用 */
+form {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: var(--sp-4);
+}
+
 form fieldset {
   border: 0;
   border-top: 1px solid var(--line);
   padding-block: var(--sp-4) 0;
   margin-block-start: var(--sp-4);
+}
+
+/* 第一组紧贴卡片上沿，不要再画一条线 */
+form fieldset:first-of-type {
+  border-top: 0;
+  padding-block-start: 0;
+  margin-block-start: 0;
 }
 
 form legend {
@@ -144,6 +196,14 @@ form > p:last-child {
 }
 
 /* ---------- 我的记录：日历表 + 发现 ---------- */
+
+/* 日历也是一块「面」：和首页的建议卡同一套圆角、描边，页面才不散 */
+section[aria-labelledby="calendar-title"] {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: var(--sp-4);
+}
 
 table {
   width: 100%;

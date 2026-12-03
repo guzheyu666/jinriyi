@@ -65,8 +65,10 @@ nav {
   inset-inline: 0;
   bottom: 0;
   z-index: 10;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(6px);
   border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 18px rgba(31, 36, 38, 0.06);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -77,6 +79,12 @@ main {
 /* 底部导航是浮在页面上的，给整个页面留出它的高度，页脚才不会被压在下面 */
 body {
   padding-block-end: calc(var(--sp-6) + 64px);
+  /* 背景：顶部一层「天光」，往下沉成纸灰，不是一块死板的纯色 */
+  background:
+    radial-gradient(130% 55% at 50% -12%, #f4f6f2 0%, rgba(244, 246, 242, 0) 62%),
+    linear-gradient(180deg, #e1e7e4 0%, var(--bg) 42%, #dee4e1 100%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
 }
 
 /* 内容块之间用细线分隔，不堆卡片阴影 */
@@ -120,12 +128,23 @@ footer p { margin-block: var(--sp-1); }
 @media (min-width: 760px) {
   body { padding-block-end: 0; }
 
+  main {
+    max-width: 560px;
+    padding: var(--sp-6);
+    margin-block: var(--sp-4) var(--sp-5);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+  }
+
   nav {
     position: static;
     max-width: 520px;
     margin-inline: auto;
     padding-inline: var(--sp-4);
     background: transparent;
+    backdrop-filter: none;
+    box-shadow: none;
     border-top: 0;
     border-bottom: 1px solid var(--line);
   }
