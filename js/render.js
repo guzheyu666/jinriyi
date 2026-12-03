@@ -304,15 +304,38 @@
         if (wayRadio) wayRadio.checked = true;
       }
 
+      // 「用当前位置」：浏览器只能给经纬度；经纬度→城市名要地图服务的接口，
+      // 那是第二轮接接口时的事，这一轮先把坐标拿下来给用户看
+      var locateBtn = sForm.querySelector('#locate');
+      if (locateBtn && 'geolocation' in navigator) {
+        locateBtn.addEventListener('click', function () {
+          var tip = getTip(sForm);
+          tip.textContent = '正在请求位置权限…';
+          navigator.geolocation.getCurrentPosition(
+            function (pos) {
+              var lat = pos.coords.latitude.toFixed(2);
+              var lng = pos.coords.longitude.toFixed(2);
+              tip.textContent = '拿到了坐标：北纬 ' + lat + '，东经 ' + lng +
+                '。城市名要地图服务才能翻译，先手动把城市填上。';
+            },
+            function () {
+              tip.textContent = '没拿到位置（可能拒绝了授权，或浏览器不支持），直接手填城市名吧。';
+            }
+          );
+        });
+      }
+
       sForm.addEventListener('submit', function (event) {
         event.preventDefault();
         var saved = {
-          city: sForm.querySelector('[name="city"]').value,
+          city: sForm.querySelector('[name="city"]').value.trim(),
           time: sForm.querySelector('input[name="time"]').value,
           way: checkedValue(sForm, 'way')
         };
         writeJSON(SETTINGS_KEY, saved);
-        getTip(sForm).textContent = '已保存。回首页看看天气的城市变了没有。';
+        getTip(sForm).textContent = saved.city
+          ? '已保存。回首页看看天气标题变了没有。'
+          : '已保存。城市还是空的，首页会先用默认城市。';
       });
     }
   }
