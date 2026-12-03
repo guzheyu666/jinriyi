@@ -31,12 +31,20 @@
     <form action="#" method="post">
 
       <fieldset>
-        <legend>城市</legend>
+        <legend>位置</legend>
         <p>
-          <label for="city">在哪个城市看天气</label>
+          <label for="city">城市</label>
         </p>
         <p>
-          <input type="text" id="city" name="city" placeholder="输入你的城市，比如：哈尔滨">
+          <input type="text" id="city" name="city" placeholder="比如：郑州">
+        </p>
+        <p>
+          <label for="district">区县（可选，填了更精确）</label>
+        </p>
+        <p>
+          <input type="text" id="district" name="district" placeholder="比如：金水区">
+        </p>
+        <p>
           <button type="button" id="locate">用当前位置</button>
         </p>
       </fieldset>
@@ -68,7 +76,7 @@
   </main>
 
   <footer>
-    <p>设置保存在这台电脑的浏览器里；城市改完，首页的天气标题会跟着变。</p>
+    <p>设置保存在这台电脑的浏览器里；城市和区县改完，首页的天气标题会跟着变。</p>
     <p>2026 淳阳项目组前端第一轮 · 今日宜</p>
   </footer>
 

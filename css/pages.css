@@ -49,12 +49,19 @@ section[aria-labelledby="weather-title"] dd {
   font-variant-numeric: tabular-nums;
 }
 
-/* 温度是这条带子里最重要的一个数，单独放大（dd 的第 2 个就是温度） */
-section[aria-labelledby="weather-title"] dd:nth-of-type(2) {
+/* 温度是这条带子里最重要的一个数，单独放大（render.js 会给它挂 temp 类） */
+section[aria-labelledby="weather-title"] dd.temp {
   font-size: var(--fs-temp);
   font-weight: 600;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
+}
+
+/* 天气卡底部一行小字：数据更新时间和模拟标注 */
+.weather-meta {
+  margin-block-start: var(--sp-3);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
 }
 
 /* ---------- 首页：三条建议（各一张纸白卡） ---------- */

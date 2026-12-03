@@ -64,24 +64,40 @@
   /* ---------- 首页：天气 + 三条建议（数据都在 data/ 里） ---------- */
 
   if (page === 'index') {
-    // 设置里存的城市会顶掉天气假数据里的默认城市
-    var savedCity = readJSON(SETTINGS_KEY).city;
+    // 设置里存的城市/区县会顶掉天气假数据里的默认值
+    var savedSettings = readJSON(SETTINGS_KEY);
 
     var weather = window.JRYI_WEATHER || { city: '杭州', condition: '阴天', items: [] };
-    var city = savedCity || weather.city;
+    var city = savedSettings.city || weather.city;
+
+    // 区县三种情况：存过就用存的；没存过区但存过城市 → 不知道区，留空；完全没存过设置 → 用天气默认区
+    var district;
+    if ('district' in savedSettings) district = savedSettings.district;
+    else if (!savedSettings.city) district = weather.district;
+    else district = '';
 
     var wTitle = document.getElementById('weather-title');
-    if (wTitle) wTitle.textContent = '今天' + city + '是' + weather.condition;
+    if (wTitle) wTitle.textContent = '今天' + city + (district ? '·' + district : '') + '是' + weather.condition;
 
     var wList = document.getElementById('weather-list');
     if (wList && weather.items) {
       for (var wi = 0; wi < weather.items.length; wi++) {
         var wItem = weather.items[wi];
+        var value = wItem.value;
+        if (wItem.name === '城市') value = city;
+        if (wItem.name === '区域') {
+          if (!district) continue;      // 没有区县数据就不显示这一行
+          value = district;
+        }
         wList.appendChild(make('dt', wItem.name));
-        // 「城市」那一格用设置里存的城市，其余照抄数据
-        wList.appendChild(make('dd', wItem.name === '城市' ? city : wItem.value));
+        var wDd = make('dd', value);
+        if (wItem.name === '温度') wDd.className = 'temp';   // 温度单独放大
+        wList.appendChild(wDd);
       }
     }
+
+    var wMeta = document.getElementById('weather-meta');
+    if (wMeta) wMeta.textContent = '更新于 ' + (weather.updatedAt || '—') + ' · 模拟数据';
 
     var host = document.getElementById('advice-list');
     var advice = window.JRYI_ADVICE || [];
@@ -298,6 +314,7 @@
     if (sForm) {
       var savedSettings = readJSON(SETTINGS_KEY);
       if (savedSettings.city) sForm.querySelector('[name="city"]').value = savedSettings.city;
+      if (savedSettings.district) sForm.querySelector('[name="district"]').value = savedSettings.district;
       if (savedSettings.time) sForm.querySelector('input[name="time"]').value = savedSettings.time;
       if (savedSettings.way) {
         var wayRadio = sForm.querySelector('input[name="way"][value="' + savedSettings.way + '"]');
@@ -329,6 +346,7 @@
         event.preventDefault();
         var saved = {
           city: sForm.querySelector('[name="city"]').value.trim(),
+          district: sForm.querySelector('[name="district"]').value.trim(),
           time: sForm.querySelector('input[name="time"]').value,
           way: checkedValue(sForm, 'way')
         };
