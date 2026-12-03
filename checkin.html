@@ -7,8 +7,9 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/pages.css">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 </head>
-<body>
+<body data-page="checkin">
 
   <header>
     <p><a href="index.html">今日宜</a></p>
@@ -17,11 +18,11 @@
 
   <nav aria-label="主导航">
     <ul>
-      <li><a href="index.html">今日</a></li>
-      <li><a href="checkin.html" aria-current="page">打卡</a></li>
-      <li><a href="record.html">我的记录</a></li>
-      <li><a href="profile.html">个人档案</a></li>
-      <li><a href="settings.html">设置</a></li>
+      <li><a href="index.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.2M12 19v2.2M2.8 12h2.2M19 12h2.2M5.5 5.5l1.6 1.6M16.9 16.9l1.6 1.6M18.5 5.5l-1.6 1.6M7.1 16.9l-1.6 1.6"/></svg>今日</a></li>
+      <li><a href="checkin.html" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M8.2 12.3l2.7 2.7 5-5.2"/></svg>打卡</a></li>
+      <li><a href="record.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="5.2" width="16.8" height="15" rx="2.6"/><path d="M3.6 9.8h16.8M8.4 3.2v3.4M15.6 3.2v3.4"/></svg>我的记录</a></li>
+      <li><a href="profile.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.6" r="3.4"/><path d="M5.2 20c0-3.5 3-5.6 6.8-5.6s6.8 2.1 6.8 5.6"/></svg>个人档案</a></li>
+      <li><a href="settings.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h8.5M17 7.5h3M4 16.5h3M11.5 16.5h8.5"/><circle cx="15" cy="7.5" r="2.1"/><circle cx="9.5" cy="16.5" r="2.1"/></svg>设置</a></li>
     </ul>
   </nav>
 
@@ -71,9 +72,13 @@
   </main>
 
   <footer>
-    <p>页面里的记录都是模拟数据，提交按钮暂时没有反应，等接上 JS 才真的存。</p>
+    <p>页面里的记录存在这台电脑的浏览器里（localStorage），换台设备就看不到。</p>
     <p>2026 淳阳项目组前端第一轮 · 今日宜</p>
   </footer>
+
+  <script src="js/mock.js" defer></script>
+  <script src="js/nav.js" defer></script>
+  <script src="js/render.js" defer></script>
 
 </body>
 </html>

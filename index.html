@@ -7,8 +7,9 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/pages.css">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 </head>
-<body>
+<body data-page="index">
 
   <!-- 页头：站名 + 日期。整页只有一个 h1，它就是这一页的主题 -->
   <header>
@@ -19,11 +20,11 @@
   <!-- 主导航：五项，当前页这一项用 aria-current 标出来，样式没写之前它看不出差别 -->
   <nav aria-label="主导航">
     <ul>
-      <li><a href="index.html" aria-current="page">今日</a></li>
-      <li><a href="checkin.html">打卡</a></li>
-      <li><a href="record.html">我的记录</a></li>
-      <li><a href="profile.html">个人档案</a></li>
-      <li><a href="settings.html">设置</a></li>
+      <li><a href="index.html" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.2M12 19v2.2M2.8 12h2.2M19 12h2.2M5.5 5.5l1.6 1.6M16.9 16.9l1.6 1.6M18.5 5.5l-1.6 1.6M7.1 16.9l-1.6 1.6"/></svg>今日</a></li>
+      <li><a href="checkin.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M8.2 12.3l2.7 2.7 5-5.2"/></svg>打卡</a></li>
+      <li><a href="record.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="5.2" width="16.8" height="15" rx="2.6"/><path d="M3.6 9.8h16.8M8.4 3.2v3.4M15.6 3.2v3.4"/></svg>我的记录</a></li>
+      <li><a href="profile.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.6" r="3.4"/><path d="M5.2 20c0-3.5 3-5.6 6.8-5.6s6.8 2.1 6.8 5.6"/></svg>个人档案</a></li>
+      <li><a href="settings.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h8.5M17 7.5h3M4 16.5h3M11.5 16.5h8.5"/><circle cx="15" cy="7.5" r="2.1"/><circle cx="9.5" cy="16.5" r="2.1"/></svg>设置</a></li>
     </ul>
   </nav>
 
@@ -51,8 +52,8 @@
         <p>外面 12 度、风 4 级，体感比温度还低一档：里面一件长袖，外面套一件带帽子的外套，别只穿卫衣就出门。</p>
         <p><a href="card.html">为什么这么说 →</a></p>
         <p>
-          <button type="button">照做了</button>
-          <button type="button">没照做</button>
+          <button type="button" data-value="done">照做了</button>
+          <button type="button" data-value="skip">没照做</button>
         </p>
       </article>
 
@@ -61,8 +62,8 @@
         <p>湿气重的时候肠胃容易发沉，午饭吃热的，来一碗汤或者粥，别拿冰奶茶当正餐。</p>
         <p><a href="card.html">为什么这么说 →</a></p>
         <p>
-          <button type="button">照做了</button>
-          <button type="button">没照做</button>
+          <button type="button" data-value="done">照做了</button>
+          <button type="button" data-value="skip">没照做</button>
         </p>
       </article>
 
@@ -71,8 +72,8 @@
         <p>别安排太费神的事。要是必须出门，把连着跑的两个地方拆成上午一个、下午一个，中间留半小时坐下。</p>
         <p><a href="card.html">为什么这么说 →</a></p>
         <p>
-          <button type="button">照做了</button>
-          <button type="button">没照做</button>
+          <button type="button" data-value="done">照做了</button>
+          <button type="button" data-value="skip">没照做</button>
         </p>
       </article>
     </section>
@@ -90,6 +91,10 @@
     <p>页面里的天气和记录都是模拟数据，只用来看结构。</p>
     <p>2026 淳阳项目组前端第一轮 · 今日宜</p>
   </footer>
+
+  <script src="js/mock.js" defer></script>
+  <script src="js/nav.js" defer></script>
+  <script src="js/render.js" defer></script>
 
 </body>
 </html>

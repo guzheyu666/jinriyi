@@ -136,6 +136,13 @@ form > p:last-child {
   margin-block-start: var(--sp-5);
 }
 
+/* 打卡提交后那句「记下了…」，由 JS 插在表单最后 */
+.tip {
+  font-size: var(--fs-s);
+  color: var(--accent);
+  margin-block-start: var(--sp-3);
+}
+
 /* ---------- 我的记录：日历表 + 发现 ---------- */
 
 table {

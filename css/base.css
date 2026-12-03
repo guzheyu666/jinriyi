@@ -98,6 +98,25 @@ button {
   min-height: 40px;
 }
 button:hover { border-color: var(--ink-2); }
+
+/* 「照做了 / 没照做」点下去的状态：由 JS 把 aria-pressed 改成 true */
+button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink);
+}
+
+/* 导航里的小图标：用 currentColor 描边，跟着文字颜色走 */
+.ico {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 button[type="submit"] {
   background: var(--ink);
   color: var(--surface);
