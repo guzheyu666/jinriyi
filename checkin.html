@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>打卡 · 今日宜</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+
+  <header>
+    <p><a href="index.html">今日宜</a></p>
+    <h1>打卡</h1>
+  </header>
+
+  <nav aria-label="主导航">
+    <ul>
+      <li><a href="index.html">今日</a></li>
+      <li><a href="checkin.html" aria-current="page">打卡</a></li>
+      <li><a href="record.html">我的记录</a></li>
+      <li><a href="profile.html">个人档案</a></li>
+      <li><a href="settings.html">设置</a></li>
+    </ul>
+  </nav>
+
+  <main>
+
+    <p>睡前十秒，记一下今天。</p>
+
+    <!-- 表单：一组问题一个 fieldset，fieldset 的 legend 就是这组问题的标题 -->
+    <form action="#" method="post">
+
+      <fieldset>
+        <legend>今天心情怎么样（选一个）</legend>
+        <p><label><input type="radio" name="mood" value="1"> 1 很糟</label></p>
+        <p><label><input type="radio" name="mood" value="2"> 2 不太好</label></p>
+        <p><label><input type="radio" name="mood" value="3"> 3 一般</label></p>
+        <p><label><input type="radio" name="mood" value="4"> 4 还不错</label></p>
+        <p><label><input type="radio" name="mood" value="5"> 5 很好</label></p>
+        <p><small>名字都叫 mood，所以一次只能选一个；名字不一样就能多选。</small></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>身体有没有不舒服（可以多选，没有就都不勾）</legend>
+        <p><label><input type="checkbox" name="body" value="head"> 头沉、犯困</label></p>
+        <p><label><input type="checkbox" name="body" value="stomach"> 肠胃不舒服</label></p>
+        <p><label><input type="checkbox" name="body" value="skin"> 出油或皮肤发紧</label></p>
+        <p><label><input type="checkbox" name="body" value="sleep"> 没睡好</label></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>想补一句（可选）</legend>
+        <p>
+          <label for="note">备注</label>
+        </p>
+        <p>
+          <textarea id="note" name="note" rows="3" cols="30" placeholder="比如：下午开会开到头疼"></textarea>
+        </p>
+      </fieldset>
+
+      <p>
+        <button type="submit">记下来</button>
+      </p>
+
+    </form>
+
+    <p>记完去<a href="record.html">我的记录</a>里回看。</p>
+
+  </main>
+
+  <footer>
+    <p>页面里的记录都是模拟数据，提交按钮暂时没有反应，等接上 JS 才真的存。</p>
+    <p>2026 淳阳项目组前端第一轮 · 今日宜</p>
+  </footer>
+
+</body>
+</html>

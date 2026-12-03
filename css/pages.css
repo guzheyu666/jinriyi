@@ -1,0 +1,202 @@
+/* pages.css —— 只放「某一页跟别页不一样」的样式
+   选择器用了 section 上的 aria-labelledby，等于给区块起了个名字，不改 HTML 也能精准选中。 */
+
+/* ---------- 首页：天气概况 ---------- */
+
+section[aria-labelledby="weather-title"] h2 {
+  font-size: var(--fs-lead);
+  margin-block-end: var(--sp-3);
+}
+
+section[aria-labelledby="weather-title"] dl {
+  display: grid;
+  /* 两边的标签列定死宽度，四列才对得齐 */
+  grid-template-columns: 3.4em 1fr 3.4em 1fr;
+  column-gap: var(--sp-4);
+  row-gap: var(--sp-3);
+}
+
+section[aria-labelledby="weather-title"] dt {
+  color: var(--ink-2);
+  font-size: var(--fs-s);
+  align-self: center;
+}
+
+section[aria-labelledby="weather-title"] dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 温度是这条带子里最重要的一个数，单独放大（dd 的第 2 个就是温度） */
+section[aria-labelledby="weather-title"] dd:nth-of-type(2) {
+  font-size: var(--fs-temp);
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 首页：三条建议 ---------- */
+
+section[aria-labelledby="advice-title"] h2 {
+  font-size: var(--fs-s);
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+section[aria-labelledby="advice-title"] article h3 {
+  margin-block-end: var(--sp-2);
+}
+
+section[aria-labelledby="advice-title"] article p {
+  font-size: 16px;
+}
+
+/* 「为什么这么说」那行字号收小，别抢结论 */
+section[aria-labelledby="advice-title"] article p:nth-of-type(2) {
+  font-size: var(--fs-s);
+  margin-block: var(--sp-2) var(--sp-3);
+}
+
+/* 一排按钮：照做了 / 没照做 */
+section[aria-labelledby="advice-title"] article p:last-child {
+  display: flex;
+  gap: var(--sp-2);
+  margin: 0;
+}
+
+section[aria-labelledby="advice-title"] article button {
+  font-size: var(--fs-s);
+  padding-inline: var(--sp-4);
+}
+
+/* ---------- 知识卡（二级页） ---------- */
+
+main > header + main { margin: 0; }
+
+section[aria-labelledby="source-title"] ul li {
+  font-size: var(--fs-s);
+  color: var(--ink-2);
+  padding-block: var(--sp-1);
+  border-bottom: 1px dashed var(--line);
+}
+
+section[aria-labelledby="vote-title"] p:last-child {
+  font-size: var(--fs-s);
+}
+
+/* ---------- 打卡 / 档案 / 设置：表单 ---------- */
+
+form fieldset {
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding-block: var(--sp-4) 0;
+  margin-block-start: var(--sp-4);
+}
+
+form legend {
+  font-family: var(--font-serif);
+  font-size: var(--fs-base);
+  padding-inline-end: var(--sp-2);
+}
+
+/* 每个选项做成一行，点文字也能选中；高度 44px 是手机上手指的舒适下限 */
+form label {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 44px;
+  padding-block: var(--sp-1);
+  cursor: pointer;
+}
+
+/* label 包着 input 时，input 会变成 100% 宽——这里把单选和复选拉回正常大小 */
+input[type="radio"],
+input[type="checkbox"] {
+  width: auto;
+  min-height: auto;
+  padding: 0;
+  flex: 0 0 auto;
+  accent-color: var(--accent);
+}
+
+form fieldset p {
+  margin-block: 0 var(--sp-2);
+}
+
+/* 「选一个 / 可以多选」这类说明 */
+form fieldset p small {
+  display: block;
+  margin-block-start: var(--sp-2);
+}
+
+form > p:last-child {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  margin-block-start: var(--sp-5);
+}
+
+/* ---------- 我的记录：日历表 + 发现 ---------- */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--fs-s);
+}
+
+caption {
+  text-align: start;
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  padding-block-end: var(--sp-2);
+}
+
+th {
+  font-weight: 600;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+  text-align: center;
+  padding-block: var(--sp-2);
+  border-bottom: 1px solid var(--line);
+}
+
+/* 格子之间加一条浅竖线，才看得出这是日历不是一串数字 */
+th + th,
+td + td {
+  border-left: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+}
+
+td {
+  text-align: center;
+  vertical-align: top;
+  height: 46px;
+  padding-block: var(--sp-2);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+td a {
+  display: block;
+  border: 0;
+  color: var(--ink);
+  padding-block: var(--sp-1);
+}
+
+/* 心情标签：数字下面那一小行 */
+td i {
+  display: block;
+  font-style: normal;
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--accent);
+}
+
+section[aria-labelledby="findings-title"] article h3 {
+  font-size: var(--fs-base);
+  margin-block-end: var(--sp-1);
+}
+
+section[aria-labelledby="findings-title"] article p {
+  font-size: var(--fs-s);
+  margin-block: 0;
+}

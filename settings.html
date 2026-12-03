@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>设置 · 今日宜</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+
+  <header>
+    <p><a href="index.html">今日宜</a></p>
+    <h1>设置</h1>
+  </header>
+
+  <nav aria-label="主导航">
+    <ul>
+      <li><a href="index.html">今日</a></li>
+      <li><a href="checkin.html">打卡</a></li>
+      <li><a href="record.html">我的记录</a></li>
+      <li><a href="profile.html">个人档案</a></li>
+      <li><a href="settings.html" aria-current="page">设置</a></li>
+    </ul>
+  </nav>
+
+  <main>
+
+    <form action="#" method="post">
+
+      <fieldset>
+        <legend>城市</legend>
+        <p>
+          <label for="city">在哪个城市看天气</label>
+        </p>
+        <p>
+          <input type="text" id="city" name="city" value="杭州" list="cities">
+          <datalist id="cities">
+            <option value="杭州"></option>
+            <option value="上海"></option>
+            <option value="南京"></option>
+            <option value="成都"></option>
+          </datalist>
+          <button type="button">用当前位置</button>
+        </p>
+      </fieldset>
+
+      <fieldset>
+        <legend>提醒时间</legend>
+        <p>
+          <label for="time">每天早上几点提醒我看今天的建议</label>
+        </p>
+        <p>
+          <input type="time" id="time" name="time" value="07:30">
+        </p>
+      </fieldset>
+
+      <fieldset>
+        <legend>怎么提醒</legend>
+        <p><label><input type="radio" name="way" value="push" checked> 浏览器通知</label></p>
+        <p><label><input type="radio" name="way" value="in"> 只在打开网页时显示</label></p>
+        <p><label><input type="radio" name="way" value="off"> 不需要提醒</label></p>
+      </fieldset>
+
+      <p>
+        <button type="submit">保存</button>
+        <a href="index.html">回首页</a>
+      </p>
+
+    </form>
+
+  </main>
+
+  <footer>
+    <p>设置项现在保存不了，等接上数据才会真的生效。</p>
+    <p>2026 淳阳项目组前端第一轮 · 今日宜</p>
+  </footer>
+
+</body>
+</html>

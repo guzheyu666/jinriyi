@@ -1,0 +1,120 @@
+/* base.css —— 重置 + 全局变量 + 文字基础样式
+   这一层只管「所有页面都一样的东西」：颜色、字号、间距、字体、链接、按钮的基础样子。 */
+
+:root {
+  /* 颜色：冷灰绿纸面 + 暖黄一点光，跟「阴天也安静」的调子对齐 */
+  --bg: #e7eae8;
+  --surface: #fafaf7;
+  --ink: #1f2426;
+  --ink-2: #5e6a67;
+  --line: #cbd3cf;
+  --accent: #c4761c;
+  --accent-soft: #f2e3c8;
+
+  /* 间距：只用这几个档，别到处写魔法数字 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+
+  /* 字号 */
+  --fs-xs: 12px;
+  --fs-s: 13px;
+  --fs-base: 15px;
+  --fs-lead: 17px;
+  --fs-h3: 18px;
+  --fs-h2: 16px;
+  --fs-h1: 26px;
+  --fs-temp: 24px;
+
+  /* 字体：标题宋体（册页感），正文黑体（手机上清楚） */
+  --font-serif: "Songti SC", "STSong", "SimSun", "Source Han Serif SC", serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+
+  --radius: 10px;
+  --line-h: 1.75;
+}
+
+/* 重置：浏览器默认的边距各不相同，先抹平 */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  line-height: var(--line-h);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+h1 { font-size: var(--fs-h1); letter-spacing: 0.01em; }
+h2 { font-size: var(--fs-h2); }
+h3 { font-size: var(--fs-h3); }
+
+/* 标题换行时尽量不让最后一行只剩一两个字 */
+h1, h2, h3 { text-wrap: balance; }
+
+p { margin-block: var(--sp-3); }
+p:first-child { margin-block-start: 0; }
+p:last-child { margin-block-end: 0; }
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+a:hover { border-bottom-color: var(--accent); }
+
+/* 键盘 Tab 走查时要看得见焦点，别把它删掉 */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+ul, ol { list-style: none; }
+
+button {
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--sp-2) var(--sp-4);
+  cursor: pointer;
+  min-height: 40px;
+}
+button:hover { border-color: var(--ink-2); }
+button[type="submit"] {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink);
+}
+
+small { font-size: var(--fs-xs); color: var(--ink-2); }
+
+/* 表单基础 */
+input, select, textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--sp-2) var(--sp-3);
+  min-height: 40px;
+  width: 100%;
+}
+textarea { min-height: 88px; resize: vertical; }

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>个人档案 · 今日宜</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+
+  <header>
+    <p><a href="index.html">今日宜</a></p>
+    <h1>个人档案</h1>
+  </header>
+
+  <nav aria-label="主导航">
+    <ul>
+      <li><a href="index.html">今日</a></li>
+      <li><a href="checkin.html">打卡</a></li>
+      <li><a href="record.html">我的记录</a></li>
+      <li><a href="profile.html" aria-current="page">个人档案</a></li>
+      <li><a href="settings.html">设置</a></li>
+    </ul>
+  </nav>
+
+  <main>
+
+    <p>这五道题决定每天的建议怎么写。改完保存，首页的说法会跟着变。</p>
+
+    <form action="#" method="post">
+
+      <fieldset>
+        <legend>怕冷程度</legend>
+        <p>
+          <label for="cold">你比同学怕冷吗</label>
+        </p>
+        <p>
+          <select id="cold" name="cold">
+            <option value="very">很怕冷，别人穿短袖我还想加外套</option>
+            <option value="soso" selected>一般，跟大多数人差不多</option>
+            <option value="warm">不太怕冷，我总比别人少穿一件</option>
+          </select>
+        </p>
+      </fieldset>
+
+      <fieldset>
+        <legend>怎么上下学</legend>
+        <p><label><input type="radio" name="commute" value="walk" checked> 走路</label></p>
+        <p><label><input type="radio" name="commute" value="bike"> 骑车或电动车</label></p>
+        <p><label><input type="radio" name="commute" value="bus"> 公交地铁</label></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>饮食与肠胃</legend>
+        <p><label><input type="radio" name="stomach" value="ok" checked> 吃什么都行</label></p>
+        <p><label><input type="radio" name="stomach" value="weak"> 肠胃弱，吃冷的或太油容易不舒服</label></p>
+        <p><label><input type="radio" name="stomach" value="spicy"> 能吃辣，无辣不欢</label></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>作息</legend>
+        <p>
+          <label for="sleep">平时几点睡</label>
+        </p>
+        <p>
+          <select id="sleep" name="sleep">
+            <option value="early">11 点前</option>
+            <option value="normal" selected>11 点到 1 点</option>
+            <option value="late">1 点以后</option>
+          </select>
+        </p>
+      </fieldset>
+
+      <fieldset>
+        <legend>皮肤与易上火</legend>
+        <p><label><input type="radio" name="skin" value="oily" checked> 偏油，闷湿天更明显</label></p>
+        <p><label><input type="radio" name="skin" value="dry"> 偏干，换季容易起皮</label></p>
+        <p><label><input type="radio" name="skin" value="hot"> 容易上火，嘴边长东西</label></p>
+      </fieldset>
+
+      <p>
+        <button type="submit">保存</button>
+        <a href="index.html">回首页看建议</a>
+      </p>
+
+    </form>
+
+  </main>
+
+  <footer>
+    <p>页面里的档案内容是模拟的，保存按钮暂时没有反应。</p>
+    <p>2026 淳阳项目组前端第一轮 · 今日宜</p>
+  </footer>
+
+</body>
+</html>

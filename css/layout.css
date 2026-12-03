@@ -1,0 +1,133 @@
+/* layout.css —— 页头、导航、内容区、页脚的位置关系
+   手机优先：先按窄屏写好，再用底部那个媒体查询改宽屏。 */
+
+/* 内容列：手机上占满，宽屏上不拉太宽（一行字太长不好读） */
+header,
+main,
+footer {
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+  padding-inline: var(--sp-4);
+}
+
+header {
+  padding-block: var(--sp-5) var(--sp-3);
+}
+
+header h1 { margin-block-end: var(--sp-1); }
+
+header p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-s);
+}
+
+/* 子页顶上那个「今日宜」是个回首页的入口，别做成醒目的橙色链接 */
+header p a {
+  color: var(--ink-2);
+  border-bottom-color: transparent;
+}
+
+header p a:hover { color: var(--accent); }
+
+/* 导航：窄屏时沉到底部当 tab 用，所以 main 要给它留出位置 */
+nav ul {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-1);
+}
+
+nav a {
+  display: block;
+  padding: var(--sp-3) var(--sp-2);
+  font-size: var(--fs-s);
+  color: var(--ink-2);
+  border: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* 当前页：这就是导航上的「你在哪」 */
+nav a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+nav {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 10;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+main {
+  padding-block: var(--sp-4) var(--sp-6);
+}
+
+/* 底部导航是浮在页面上的，给整个页面留出它的高度，页脚才不会被压在下面 */
+body {
+  padding-block-end: calc(var(--sp-7) + 56px);
+}
+
+/* 内容块之间用细线分隔，不堆卡片阴影 */
+section + section,
+section + article,
+article + article {
+  margin-block-start: var(--sp-5);
+  padding-block-start: var(--sp-5);
+  border-top: 1px solid var(--line);
+}
+
+article {
+  padding-block: var(--sp-4);
+}
+
+aside {
+  margin-block-start: var(--sp-5);
+  padding: var(--sp-4);
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+}
+
+aside h2 {
+  font-size: var(--fs-s);
+  color: #7a5310;
+  margin-block-end: var(--sp-1);
+}
+
+aside p { margin: 0; }
+
+footer {
+  padding-block: var(--sp-5);
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+footer p { margin-block: var(--sp-1); }
+
+/* 宽屏：导航从底部浮条变成页头下面的横排 */
+@media (min-width: 760px) {
+  body { padding-block-end: 0; }
+
+  nav {
+    position: static;
+    max-width: 520px;
+    margin-inline: auto;
+    padding-inline: var(--sp-4);
+    background: transparent;
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  nav ul { justify-content: flex-start; gap: var(--sp-2); }
+
+  nav a { padding-inline: var(--sp-3); }
+
+  main { padding-bottom: var(--sp-6); }
+}

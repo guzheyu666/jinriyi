@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的记录 · 今日宜</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+
+  <header>
+    <p><a href="index.html">今日宜</a></p>
+    <h1>我的记录</h1>
+  </header>
+
+  <nav aria-label="主导航">
+    <ul>
+      <li><a href="index.html">今日</a></li>
+      <li><a href="checkin.html">打卡</a></li>
+      <li><a href="record.html" aria-current="page">我的记录</a></li>
+      <li><a href="profile.html">个人档案</a></li>
+      <li><a href="settings.html">设置</a></li>
+    </ul>
+  </nav>
+
+  <main>
+
+    <!-- 日历：这种「行列对齐的数据」用 table 才是对的，不是排版偷懒 -->
+    <section aria-labelledby="calendar-title">
+      <h2 id="calendar-title">2026 年 12 月</h2>
+      <table>
+        <caption>12 月的心情和身体记录，点某一天可以看那天的简报</caption>
+        <thead>
+          <tr>
+            <th scope="col">一</th>
+            <th scope="col">二</th>
+            <th scope="col">三</th>
+            <th scope="col">四</th>
+            <th scope="col">五</th>
+            <th scope="col">六</th>
+            <th scope="col">日</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a href="#day-1">1<i>低</i></a></td>
+            <td><a href="#day-2">2<i>一般</i></a></td>
+            <td><a href="#day-3">3<i>一般</i></a></td>
+            <td><a href="#day-4">4<i>还不错</i></a></td>
+            <td><a href="#day-5">5<i>低</i></a></td>
+            <td>6</td>
+            <td>7</td>
+          </tr>
+          <tr>
+            <td>8</td>
+            <td>9</td>
+            <td>10</td>
+            <td>11</td>
+            <td>12</td>
+            <td>13</td>
+            <td>14</td>
+          </tr>
+        </tbody>
+      </table>
+      <p><small>颜色和图标现在没法显示，等 12/16 上样式、12/14 上数据以后才有。空白的格子是那天没打卡。</small></p>
+    </section>
+
+    <!-- 发现：条件不满足就不出现，宁可不说话 -->
+    <section aria-labelledby="findings-title">
+      <h2 id="findings-title">发现</h2>
+
+      <article>
+        <h3>闷湿天更容易出油</h3>
+        <p>近六次里有四次，湿度超过 85% 的第二天你说脸上油。</p>
+        <p><a href="card.html">看依据 →</a></p>
+      </article>
+
+      <article>
+        <h3>连着阴天的时候更困</h3>
+        <p>连续三天没出太阳，你三次都勾了「头沉、犯困」。</p>
+        <p><a href="card.html">看依据 →</a></p>
+      </article>
+
+      <p>其它情况还攒不够依据，先不写出来。</p>
+    </section>
+
+    <p><a href="checkin.html">补记今天的打卡 →</a></p>
+
+  </main>
+
+  <footer>
+    <p>页面里的记录都是模拟数据，只用来看结构。</p>
+    <p>2026 淳阳项目组前端第一轮 · 今日宜</p>
+  </footer>
+
+</body>
+</html>

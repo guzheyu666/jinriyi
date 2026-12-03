@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>今日宜 · 今天适合穿什么、吃什么、做什么</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+
+  <!-- 页头：站名 + 日期。整页只有一个 h1，它就是这一页的主题 -->
+  <header>
+    <h1>今日宜</h1>
+    <p><time datetime="2026-12-03">2026 年 12 月 3 日 星期四</time></p>
+  </header>
+
+  <!-- 主导航：五项，当前页这一项用 aria-current 标出来，样式没写之前它看不出差别 -->
+  <nav aria-label="主导航">
+    <ul>
+      <li><a href="index.html" aria-current="page">今日</a></li>
+      <li><a href="checkin.html">打卡</a></li>
+      <li><a href="record.html">我的记录</a></li>
+      <li><a href="profile.html">个人档案</a></li>
+      <li><a href="settings.html">设置</a></li>
+    </ul>
+  </nav>
+
+  <main>
+
+    <!-- 天气概况：一个 section 讲一件事；dt/dd 是「名称—数值」成对的数据 -->
+    <section aria-labelledby="weather-title">
+      <h2 id="weather-title">今天杭州是阴天</h2>
+      <dl>
+        <dt>城市</dt><dd>杭州</dd>
+        <dt>温度</dt><dd>12°C</dd>
+        <dt>体感</dt><dd>10°C</dd>
+        <dt>湿度</dt><dd>87%</dd>
+        <dt>风</dt><dd>东北风 4 级</dd>
+        <dt>紫外线</dt><dd>弱</dd>
+      </dl>
+    </section>
+
+    <!-- 三条建议：每条一个 article（能单独成立的一段内容），标题用 h3 -->
+    <section aria-labelledby="advice-title">
+      <h2 id="advice-title">今天适合这样过</h2>
+
+      <article>
+        <h3>今天适合穿什么</h3>
+        <p>外面 12 度、风 4 级，体感比温度还低一档：里面一件长袖，外面套一件带帽子的外套，别只穿卫衣就出门。</p>
+        <p><a href="card.html">为什么这么说 →</a></p>
+        <p>
+          <button type="button">照做了</button>
+          <button type="button">没照做</button>
+        </p>
+      </article>
+
+      <article>
+        <h3>今天适合吃什么</h3>
+        <p>湿气重的时候肠胃容易发沉，午饭吃热的，来一碗汤或者粥，别拿冰奶茶当正餐。</p>
+        <p><a href="card.html">为什么这么说 →</a></p>
+        <p>
+          <button type="button">照做了</button>
+          <button type="button">没照做</button>
+        </p>
+      </article>
+
+      <article>
+        <h3>今天适合做什么</h3>
+        <p>别安排太费神的事。要是必须出门，把连着跑的两个地方拆成上午一个、下午一个，中间留半小时坐下。</p>
+        <p><a href="card.html">为什么这么说 →</a></p>
+        <p>
+          <button type="button">照做了</button>
+          <button type="button">没照做</button>
+        </p>
+      </article>
+    </section>
+
+    <!-- 一句提醒：不属于三条建议，但和今天有关，用 aside 单独拎出来 -->
+    <aside>
+      <h2>一句话提醒</h2>
+      <p>连着四天没怎么见太阳，今天犯困别急着怪自己懒。</p>
+    </aside>
+
+  </main>
+
+  <!-- 页脚 -->
+  <footer>
+    <p>页面里的天气和记录都是模拟数据，只用来看结构。</p>
+    <p>2026 淳阳项目组前端第一轮 · 今日宜</p>
+  </footer>
+
+</body>
+</html>
