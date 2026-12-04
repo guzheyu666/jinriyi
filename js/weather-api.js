@@ -123,30 +123,37 @@
       (useCma ? '&models=cma_grapes_global,best_match' : '');
   }
 
-  // 逐小时单独问一次。
-  // 为什么分成两个请求：中国气象局的模型没有逐小时数据，一旦把它和当前天气放进同一个请求，
+  // 逐小时 + 七天预报 + 昨天，单独问一次。
+  // 为什么分成两个请求：中国气象局的模型没有逐小时/逐日数据，一旦把它和当前天气放进同一个请求，
   // 整个 current 会跟着变成 null（实测）。分开问，各拿各的，谁也不会拖累谁。
-  function hourlyURL(lat, lon) {
+  // past_days=1 是为了拿到昨天，好算「今天比昨天冷几度」。
+  function extrasURL(lat, lon) {
     return FORECAST_URL + '?latitude=' + lat + '&longitude=' + lon +
       '&hourly=temperature_2m,precipitation_probability&forecast_hours=13' +
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
+      '&past_days=1&forecast_days=8' +
       '&timezone=auto&wind_speed_unit=ms';
   }
 
   function forecast(lat, lon) {
     // 两个请求同时发，别串行等两次
     var now = getJSON(forecastURL(lat, lon, true));
-    var hourly = getJSON(hourlyURL(lat, lon)).catch(function () { return null; });   // 逐小时挂了不影响当前天气
+    var extras = getJSON(extrasURL(lat, lon)).catch(function () { return null; });   // 挂了不影响当前天气
 
-    return Promise.all([now, hourly]).then(function (both) {
+    return Promise.all([now, extras]).then(function (both) {
       var data = both[0];
-      var hours = both[1] && both[1].hourly;
+      var extra = both[1] || {};
+
+      var pack = function (raw, model) {
+        return { raw: raw, hours: extra.hourly, daily: extra.daily, model: model };
+      };
 
       if (data && data.current && typeof data.current.temperature_2m === 'number') {
-        return { raw: data, hours: hours, model: '中国气象局模型' };
+        return pack(data, '中国气象局模型');
       }
       // 中国气象局模型没覆盖到这儿（比如查的是国外城市），退回默认模型
       return getJSON(forecastURL(lat, lon, false)).then(function (d) {
-        return { raw: d, hours: hours, model: '默认模型' };
+        return pack(d, '默认模型');
       });
     });
   }
@@ -220,6 +227,41 @@
     return out;
   }
 
+  var WEEKDAY = ['日', '一', '二', '三', '四', '五', '六'];
+
+  // 七天预报：接口因为 past_days=1，第 0 个是昨天，从第 1 个（今天）开始取 7 天
+  function daysOf(daily) {
+    if (!daily || !daily.time) return [];
+    var out = [];
+    for (var i = 1; i < daily.time.length && out.length < 7; i++) {
+      var max = daily.temperature_2m_max ? daily.temperature_2m_max[i] : null;
+      var min = daily.temperature_2m_min ? daily.temperature_2m_min[i] : null;
+      if (max === null || max === undefined || min === null || min === undefined) continue;
+
+      var d = new Date(daily.time[i] + 'T00:00:00');
+      var label = out.length === 0 ? '今天' : (out.length === 1 ? '明天' : '周' + WEEKDAY[d.getDay()]);
+      var rain = daily.precipitation_probability_max ? daily.precipitation_probability_max[i] : null;
+
+      out.push({
+        label: label,
+        text: CODE_TEXT[daily.weather_code ? daily.weather_code[i] : -1] || '—',
+        max: Math.round(max),
+        min: Math.round(min),
+        rain: rain === null || rain === undefined ? null : Math.round(rain)
+      });
+    }
+    return out;
+  }
+
+  // 今天比昨天：拿两天的最低温比，说「高了几度 / 低了几度」
+  function diffOf(daily) {
+    if (!daily || !daily.temperature_2m_max || daily.time.length < 2) return null;
+    var y = daily.temperature_2m_max[0];
+    var t = daily.temperature_2m_max[1];
+    if (y === null || y === undefined || t === null || t === undefined) return null;
+    return { diff: Math.round(t - y), todayMax: Math.round(t), yMax: Math.round(y) };
+  }
+
   function timeText(iso) {   // '2026-12-04T13:15' → '今天 13:15'
     if (!iso) return '—';
     var parts = iso.split('T');
@@ -235,7 +277,7 @@
   }
 
   // 把接口返回的东西拼成和 data/weather.js 一样的形状，render.js 那边就不用区分真假数据
-  function build(geo, data, city, district, model, hourly) {
+  function build(geo, data, city, district, model, hourly, daily) {
     var cur = data.current;
     var code = cur.weather_code;
     var text = CODE_TEXT[code] || '说不清的天气';
@@ -253,6 +295,8 @@
       source: model,
       live: true,
       hours: hoursOf(hourly),
+      days: daysOf(daily),
+      compare: diffOf(daily),
       items: [
         // 城市后面带省份（小字）：全国同名的地方不少，开封这种写法就能一眼看出是河南还是四川
         { name: '城市', value: shortName(geo.name) || city, extra: geo.region || '' },
@@ -279,14 +323,14 @@
       if (typeof lat === 'number' && typeof lon === 'number') {
         return forecast(lat, lon).then(function (res) {
           var geo = { lat: lat, lon: lon, name: city || '当前位置', region: '' };
-          return build(geo, res.raw, city || '当前位置', district, res.model, res.hours);
+          return build(geo, res.raw, city || '当前位置', district, res.model, res.hours, res.daily);
         });
       }
 
       city = city || '杭州';
       return geocode(city).then(function (geo) {
         return forecast(geo.lat, geo.lon).then(function (res) {
-          return build(geo, res.raw, city, district, res.model, res.hours);
+          return build(geo, res.raw, city, district, res.model, res.hours, res.daily);
         });
       });
     }

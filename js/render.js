@@ -306,6 +306,51 @@
         }
       }
 
+      // 今天比昨天：拿两天的最低温比，一句话说清
+      var diffEl = document.getElementById('weather-diff');
+      if (diffEl) {
+        var cmp = w.compare;
+        if (cmp && typeof cmp.diff === 'number' && !w.loading) {
+          diffEl.textContent = cmp.diff === 0
+            ? ('和昨天差不多（昨天最高 ' + cmp.yMax + '°）')
+            : (cmp.diff > 0
+              ? ('比昨天高 ' + cmp.diff + '°')
+              : ('比昨天低 ' + Math.abs(cmp.diff) + '°'));
+          diffEl.hidden = false;
+        } else {
+          diffEl.hidden = true;
+        }
+      }
+
+      // 接下来七天
+      var weekBox = document.getElementById('week');
+      var weekList = document.getElementById('week-list');
+      if (weekBox && weekList) {
+        var days = w.days || [];
+        weekList.innerHTML = '';
+        weekBox.hidden = days.length === 0;
+
+        for (var di = 0; di < days.length; di++) {
+          var li = document.createElement('li');
+
+          li.appendChild(make('span', days[di].label, 'day-label'));
+
+          var textCell = make('span', '', 'day-text');
+          textCell.appendChild(document.createTextNode(days[di].text));
+          if (days[di].rain !== null && days[di].rain !== undefined && days[di].rain >= 30) {
+            // 前面加个点隔开：天气文字里本来就有「雨」，再直接拼「雨 55%」会变成「毛毛雨雨 55%」
+            textCell.appendChild(make('span', '· 降水 ' + days[di].rain + '%', 'day-rain'));
+          }
+          li.appendChild(textCell);
+
+          var tempCell = make('span', days[di].max + '°', 'day-temp');
+          tempCell.appendChild(make('small', '/ ' + days[di].min + '°'));
+          li.appendChild(tempCell);
+
+          weekList.appendChild(li);
+        }
+      }
+
       // 接下来几小时：一格一个小时，横向排开、能左右滑
       var hoursHost = document.getElementById('weather-hours');
       if (hoursHost) {

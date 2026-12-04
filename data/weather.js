@@ -35,5 +35,19 @@ window.JRYI_WEATHER = {
     { time: '21:00', temp: 9, rain: 30 },
     { time: '22:00', temp: 9, rain: 40 },
     { time: '23:00', temp: 8, rain: 50 }
-  ]
+  ],
+
+  // 接下来七天（模拟）：label 是「今天 / 明天 / 周X」，max / min 是最高最低温
+  days: [
+    { label: '今天', text: '阴', max: 12, min: 4, rain: 10 },
+    { label: '明天', text: '小雨', max: 10, min: 3, rain: 70 },
+    { label: '周三', text: '多云', max: 13, min: 5, rain: 20 },
+    { label: '周四', text: '晴', max: 15, min: 6, rain: 0 },
+    { label: '周五', text: '晴', max: 16, min: 7, rain: 0 },
+    { label: '周六', text: '多云', max: 14, min: 6, rain: 10 },
+    { label: '周日', text: '阴', max: 11, min: 4, rain: 30 }
+  ],
+
+  // 今天比昨天（模拟）
+  compare: { diff: -2, todayMax: 12, yMax: 14 }
 };

@@ -263,6 +263,80 @@ section[aria-labelledby="weather-title"] dd small {
   color: #bfe4f5;
 }
 
+/* 今天比昨天：贴在天气标题下面的一行小字 */
+.sky-diff {
+  position: relative;
+  display: inline-block;
+  margin: calc(-1 * var(--sp-2)) 0 var(--sp-4);
+  padding: 2px var(--sp-3);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: var(--fs-xs);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.sky-diff[hidden] { display: none; }
+
+/* ---------- 首页：接下来七天 ---------- */
+
+.week-card {
+  margin-block-start: var(--sp-3);
+  padding: var(--sp-4);
+  border-radius: 18px;
+  background: var(--card-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 0;
+  box-shadow: var(--shadow-card);
+}
+
+.week-card[hidden] { display: none; }
+
+.week-card h2 {
+  font-size: var(--fs-s);
+  color: var(--ink-2);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  margin-block-end: var(--sp-2);
+}
+
+.week-list {
+  margin: 0;
+}
+
+.week-list li {
+  display: grid;
+  grid-template-columns: 3.6em 1fr auto;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-block: var(--sp-2);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  font-size: var(--fs-s);
+}
+
+.week-list li:last-child { border-bottom: 0; }
+
+.week-list .day-label { color: var(--ink-2); }
+
+.week-list .day-text { color: var(--ink); }
+
+.week-list .day-rain {
+  margin-inline-start: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--accent);
+}
+
+.week-list .day-temp {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.week-list .day-temp small {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  margin-inline-start: 3px;
+}
+
 /* ---------- 首页：三条建议（各一张纸白卡） ---------- */
 
 /* 建议区上面那条分隔线去掉：天气卡和第一张建议卡之间靠留白分开就够了 */

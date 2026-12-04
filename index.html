@@ -52,10 +52,18 @@
     <!-- 天气概况：整页唯一一块重色卡，底色由 render.js 按天气写成 data-sky（晴/多云/阴/雨/雪） -->
     <section aria-labelledby="weather-title" data-sky="overcast">
       <h2 id="weather-title"></h2>
+      <!-- 今天比昨天冷热几度：由 render.js 按接口给的两天数据算，没有就不显示 -->
+      <p id="weather-diff" class="sky-diff" hidden></p>
       <dl id="weather-list"></dl>
       <!-- 接下来几小时：由 render.js 一格一格填进去，没有数据时整条藏起来 -->
       <div id="weather-hours" class="sky-hours" aria-label="接下来几小时的天气" hidden></div>
       <p id="weather-meta" class="weather-meta"></p>
+    </section>
+
+    <!-- 接下来七天：卡片自己一块，别把天气那张深色卡撑太长 -->
+    <section id="week" aria-labelledby="week-title" class="week-card" hidden>
+      <h2 id="week-title">接下来七天</h2>
+      <ul id="week-list" class="week-list"></ul>
     </section>
 
     <!-- 三条建议：由 render.js 从 data/advice.js 读进来，每条画成一个 article -->
