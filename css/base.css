@@ -116,6 +116,12 @@ button {
 }
 button:hover { border-color: var(--ink-2); }
 
+/* 点不了的按钮（比如已经翻到本月、再往后没得翻）：淡下去，也别显示手型 */
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 /* 「照做了 / 没照做」点下去的状态：由 JS 把 aria-pressed 改成 true */
 button[aria-pressed="true"] {
   background: var(--ink);

@@ -91,6 +91,21 @@
     var weather = window.JRYI_WEATHER || { city: '杭州', condition: '阴天', items: [] };
     var city = savedSettings.city || weather.city;
 
+    // 画到页面上的那份天气，建议文案和「一句提醒」都从它取数，不再写死
+    var lastWeather = null;
+
+    // 三张建议卡：改天气之后要拿它们刷新文案
+    var adviceNodes = [];
+
+    // 从当前天气里取一项的值，比如 wx('温度') → '19°C'
+    function wx(name, dflt) {
+      var items = (lastWeather && lastWeather.items) || [];
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].name === name && items[i].value) return String(items[i].value);
+      }
+      return dflt || '';
+    }
+
     // 天气 → 主卡底色。晴 / 多云 / 阴 / 雨 / 雪 各一套配色，具体颜色在 pages.css 里
     function skyOf(condition) {
       var t = condition || '';
@@ -103,7 +118,11 @@
 
     // 上次拿到的真实天气存一份。下次进来先用它顶着，不用先画一个别的城市
     var WEATHER_CACHE = 'jryi.weather.';
-    var cityForWeather = (savedSettings.city || '').trim() || weather.city || '杭州';
+    // 设置里点了「用当前位置」就用坐标查（城市名只用来显示）；否则按城市名查
+    var useCoords = !!(savedSettings.useCoords && typeof savedSettings.lat === 'number' && typeof savedSettings.lon === 'number');
+    var cityForWeather = useCoords
+      ? ((savedSettings.city || '').trim() || '当前位置')
+      : ((savedSettings.city || '').trim() || weather.city || '杭州');
 
     function readWeatherCache(name) {
       try {
@@ -209,6 +228,18 @@
       var hoursHost = document.getElementById('weather-hours');
       if (hoursHost) {
         var hours = w.hours || [];
+
+        // 模拟数据里的小时是写死的（18:00 起）。断网时也得跟现在对得上，所以按当前时间重排一遍
+        if (!w.live && hours.length) {
+          var nowD = new Date();
+          var retimed = [];
+          for (var hi0 = 0; hi0 < hours.length; hi0++) {
+            var t0 = new Date(nowD.getTime() + (hi0 + 1) * 3600000);
+            retimed.push({ time: ('0' + t0.getHours()).slice(-2) + ':00', temp: hours[hi0].temp, rain: hours[hi0].rain });
+          }
+          hours = retimed;
+        }
+
         hoursHost.innerHTML = '';
         hoursHost.hidden = hours.length === 0;
 
@@ -232,6 +263,46 @@
         else if (w.live) wMeta.textContent = '更新于 ' + (w.updatedAt || '—') + ' · Open-Meteo（' + (w.source || '默认模型') + '）';
         else wMeta.textContent = '更新于 ' + (w.updatedAt || '—') + ' · 模拟数据';
       }
+
+      // 记下「现在画的是哪份天气」：建议文案、一句提醒、知识卡都从这里取数
+      if (!w.loading) {
+        lastWeather = w;
+        try {
+          localStorage.setItem('jryi.weather.last', JSON.stringify({ at: Date.now(), w: w }));
+        } catch (e) { /* 存不下来不影响页面 */ }
+      }
+
+      paintAside();
+      refreshAdviceTexts();
+    }
+
+    // 「一句话提醒」：按今天的实际天气挑一句，不再是一句永远不变的话
+    function paintAside() {
+      var el = document.getElementById('aside-note');
+      if (!el) return;
+
+      var rain = wx('降水', '');
+      var uv = wx('紫外线', '');
+      var hum = parseInt(wx('湿度', ''), 10);
+      var temp = parseInt(wx('温度', ''), 10);
+      var feel = parseInt(wx('体感', ''), 10);
+      var special = wx('特殊天气', '无');
+
+      if (!lastWeather) {
+        el.textContent = '还没拿到今天的天气，先按感觉来。';
+      } else if (special && special !== '无') {
+        el.textContent = '今天有' + special + '，出门多留一点时间。';
+      } else if (rain && rain.indexOf('没有') < 0) {
+        el.textContent = '今天有降水，出门带把伞，路上慢一点。';
+      } else if (uv === '强' || uv === '很强') {
+        el.textContent = '紫外线偏强，中午在外面待久了记得遮一下。';
+      } else if (hum >= 80) {
+        el.textContent = '闷湿的一天，屋里多开窗，别一直闷着。';
+      } else if (!isNaN(temp) && !isNaN(feel) && temp - feel >= 3) {
+        el.textContent = '体感比温度低不少，出门多带一件。';
+      } else {
+        el.textContent = '今天天气还算平稳，按平时的节奏来就行。';
+      }
     }
 
     // 首屏先画手上有的东西，顺序是：上次的真实天气 → 骨架（知道城市、还没有数据）→ 模拟数据。
@@ -239,7 +310,7 @@
     var cachedWeather = readWeatherCache(cityForWeather);
     if (cachedWeather) {
       paintWeather(cachedWeather);
-    } else if (savedSettings.city) {
+    } else if (savedSettings.city || useCoords) {
       paintWeather(skeletonWeather(cityForWeather));
     } else {
       paintWeather(weather);
@@ -248,13 +319,18 @@
     // 真数据：先按城市名查经纬度，再取当前天气。成了就用它重画一遍并存起来；
     // 没成（断网、超时、城市名查不到）就保留刚才那遍，只在底部那行说一声
     if (window.JRYI_WEATHER_API) {
-      window.JRYI_WEATHER_API.load({ city: cityForWeather, district: savedSettings.district })
+      var loadOpts = { city: cityForWeather, district: savedSettings.district };
+      if (useCoords) {
+        loadOpts.lat = savedSettings.lat;
+        loadOpts.lon = savedSettings.lon;
+      }
+      window.JRYI_WEATHER_API.load(loadOpts)
         .then(function (live) {
           paintWeather(live);
           saveWeatherCache(cityForWeather, live);
         })
         .catch(function () {
-          if (!cachedWeather && savedSettings.city) {
+          if (!cachedWeather && (savedSettings.city || useCoords)) {
             paintWeather(skeletonWeather(cityForWeather, true));   // 没数据又没缓存：明说没取到，别拿模拟数据冒充
             return;
           }
@@ -284,7 +360,23 @@
       if (item.tail && savedProfile[item.tail.field] && item.tail.texts[savedProfile[item.tail.field]]) {
         text += item.tail.texts[savedProfile[item.tail.field]];
       }
-      return text;
+      return fillWeatherTokens(text);
+    }
+
+    // 文案里的 {temp}、{wind} 换成当天真实的温度和风向风级
+    function fillWeatherTokens(text) {
+      return String(text)
+        .replace(/\{temp\}/g, wx('温度', '今天的气温'))
+        .replace(/\{wind\}/g, wx('风', '现在的风'));
+    }
+
+    // 天气换了以后，把还停在「按档案生成的那条」的卡刷新一遍；
+    // 用户已经点了「换一条」的，别动人家看到的字
+    function refreshAdviceTexts() {
+      for (var n = 0; n < adviceNodes.length; n++) {
+        var node = adviceNodes[n];
+        if (node.pick === 0) node.p.textContent = adviceText(node.item);
+      }
     }
 
     for (var ai = 0; ai < advice.length; ai++) {
@@ -306,6 +398,8 @@
       var textP = make('p', pick === 0 ? adviceText(one) : one.more[pick - 1]);
       textP.setAttribute('aria-live', 'polite');   // 换了一条，读屏也会念出来
       article.appendChild(textP);
+      var node = { item: one, p: textP, pick: pick };
+      adviceNodes.push(node);
 
       var actions = make('p', '', 'advice-actions');
       var whyLink = make('a', '为什么这么说 →');
@@ -316,21 +410,22 @@
         var moreBtn = make('button', '换一条 ↻', 'advice-more');
         moreBtn.type = 'button';
         moreBtn.setAttribute('aria-label', '换一条「' + one.title + '」的建议');
-        (function (item, p, btn) {
+        (function (n, btn) {
           btn.addEventListener('click', function () {
             var st = readJSON(PICK_KEY);
             if (!st.date || st.date !== todayKey()) st = { date: todayKey(), picks: {} };
-            var cur = st.picks[item.key] || 0;
-            cur = (cur + 1) % (item.more.length + 1);
-            st.picks[item.key] = cur;
+            var cur = st.picks[n.item.key] || 0;
+            cur = (cur + 1) % (n.item.more.length + 1);
+            st.picks[n.item.key] = cur;
             writeJSON(PICK_KEY, st);
 
-            p.textContent = cur === 0 ? adviceText(item) : item.more[cur - 1];
-            p.classList.remove('swap');       // 先摘掉再重排，动画才会重放
-            void p.offsetWidth;
-            p.classList.add('swap');
+            n.pick = cur;   // 记下来，天气变了刷新文案时别覆盖用户选的这条
+            n.p.textContent = cur === 0 ? adviceText(n.item) : n.item.more[cur - 1];
+            n.p.classList.remove('swap');     // 先摘掉再重排，动画才会重放
+            void n.p.offsetWidth;
+            n.p.classList.add('swap');
           });
-        })(one, textP, moreBtn);
+        })(node, moreBtn);
         actions.appendChild(moreBtn);
       }
 
@@ -406,6 +501,54 @@
     var allCards = window.JRYI_CARDS || {};
     var card = allCards[cardKey] || allCards.wear;
 
+    // 知识卡里的天气数值和档案描述都不是写死的：
+    // 天气取首页缓存的那一份（没有就用 data/weather.js），档案取用户存的那份
+    function lastWeatherItems() {
+      try {
+        var box = JSON.parse(localStorage.getItem('jryi.weather.last'));
+        if (box && box.w && box.w.items) return box.w.items;
+      } catch (e) { /* 没缓存就往下走 */ }
+      return (window.JRYI_WEATHER && window.JRYI_WEATHER.items) || [];
+    }
+
+    function tokenValue(items, name, dflt) {
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].name === name && items[i].value) return String(items[i].value);
+      }
+      return dflt;
+    }
+
+    function profilePhrase() {
+      var p = readJSON(PROFILE_KEY);
+      var cold = { very: '很怕冷', soso: '一般怕冷', warm: '不太怕冷' };
+      var commute = { walk: '走路上下学', bike: '骑电动车上下学', bus: '坐公交地铁' };
+      var words = [];
+      if (p.cold && cold[p.cold]) words.push(cold[p.cold]);
+      if (p.commute && commute[p.commute]) words.push(commute[p.commute]);
+      if (!words.length) return '你还没填过档案，先按大多数人能穿的来给。';
+      return '你在档案里填的是「' + words.join('、') + '」，所以';
+    }
+
+    function fillCardTokens(text) {
+      var items = lastWeatherItems();
+      var t = tokenValue(items, '温度', '');
+      var w = tokenValue(items, '风', '');
+      var h = tokenValue(items, '湿度', '');
+      var haveWeather = !!(t && w);
+
+      var map = {
+        weatherText: haveWeather ? ('现在外面 ' + t + '、' + w + '，湿度 ' + (h || '—') + '。') : '现在还没拿到今天的天气数据。',
+        humidityText: h ? ('湿度 ' + h + '，') : '',
+        profileText: profilePhrase(),
+        temp: t || '今天的气温',
+        wind: w || '现在的风',
+        humidity: h || '现在的湿度'
+      };
+      return String(text).replace(/\{(\w+)\}/g, function (whole, key) {
+        return map[key] !== undefined ? map[key] : whole;
+      });
+    }
+
     if (card) {
       document.title = card.title + ' · 依据 · 今日宜';
 
@@ -413,7 +556,7 @@
       if (cardTitle) cardTitle.textContent = card.title + ' · 依据';
 
       var basisText = document.getElementById('basis-text');
-      if (basisText) basisText.textContent = card.basis;
+      if (basisText) basisText.textContent = fillCardTokens(card.basis);
 
       var otherText = document.getElementById('other-text');
       if (otherText) otherText.textContent = card.other;
@@ -471,7 +614,7 @@
         if (voteTip) {
           voteTip.hidden = !myVote;
           if (myVote === 'right') voteTip.textContent = '记下了：这张卡说得对，谢谢你。';
-          else if (myVote === 'wrong') voteTip.textContent = '记下了：这张卡说错了。明天会按这个改说法。';
+          else if (myVote === 'wrong') voteTip.textContent = '记下了：这张卡说错了，我们会去核对依据。';
         }
       }
 
@@ -610,6 +753,15 @@
       // 这个月一条记录都没有时，在表格下面补一句，别让人以为页面坏了
       var emptyTip = document.getElementById('calendar-empty');
       if (emptyTip) emptyTip.hidden = monthHasRecord;
+
+      // 翻月有边界：不能翻到未来，最多往回两年。到头的那个按钮直接禁用
+      var nowM = new Date();
+      var atCurrent = (year === nowM.getFullYear() && month === nowM.getMonth());
+      var monthsBack = (nowM.getFullYear() - year) * 12 + (nowM.getMonth() - month);
+      var prevBtnEl = document.getElementById('prev-month');
+      var nextBtnEl = document.getElementById('next-month');
+      if (prevBtnEl) prevBtnEl.disabled = monthsBack >= 24;
+      if (nextBtnEl) nextBtnEl.disabled = atCurrent;
     }
 
     renderCalendar();
@@ -655,6 +807,17 @@
       briefList.appendChild(make('dd', bodyText));
 
       briefNote.textContent = record.note ? '备注：' + record.note : '那天没写备注。';
+
+      // 依据跳哪张卡，按那天勾的身体情况来：肠胃/皮肤 → 吃的卡，头沉/没睡好 → 做的卡
+      var briefLink = document.getElementById('day-brief-link');
+      if (briefLink) {
+        var body = record.body || [];
+        var key = 'wear';
+        if (body.indexOf('stomach') >= 0 || body.indexOf('skin') >= 0) key = 'eat';
+        else if (body.indexOf('head') >= 0 || body.indexOf('sleep') >= 0) key = 'do';
+        briefLink.href = 'card.html?key=' + key;
+      }
+
       brief.hidden = false;
     }
 
@@ -685,9 +848,59 @@
     if (prevBtn) prevBtn.addEventListener('click', function () { moveMonth(-1); });
     if (nextBtn) nextBtn.addEventListener('click', function () { moveMonth(1); });
 
-    // 发现列表：有数据就一条条渲染；条件不够一条都没有时，写明「先不写出来」，
-    // 不能留页面里那两条写死的假发现，那等于编了一条结论
-    var findings = (window.JRYI_MOCK && window.JRYI_MOCK.findings) || [];
+    // 发现：从打卡记录里算出来，不是写死的。
+    // 规矩照计划书：同一类反应在最近两周里出现 3 次以上，才冒一条；不够就不说话。
+    function computeFindings(data) {
+      var TAGS = {
+        head: { title: '头沉、犯困的日子不少', label: '头沉、犯困', key: 'do' },
+        stomach: { title: '肠胃不舒服反复出现', label: '肠胃不舒服', key: 'eat' },
+        skin: { title: '出油或皮肤发紧反复出现', label: '出油或皮肤发紧', key: 'eat' },
+        sleep: { title: '没睡好的次数在变多', label: '没睡好', key: 'do' }
+      };
+      var counts = { head: 0, stomach: 0, skin: 0, sleep: 0 };
+      var days = 0;
+      var lowMood = 0;
+      var now = new Date();
+
+      for (var i = 0; i < 14; i++) {
+        var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        var key = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+        var rec = data[key];
+        if (!rec) continue;
+        days++;
+        if (rec.mood && rec.mood <= 2) lowMood++;
+        var body = rec.body || [];
+        for (var b = 0; b < body.length; b++) {
+          if (counts[body[b]] !== undefined) counts[body[b]]++;
+        }
+      }
+
+      var out = [];
+      for (var t in TAGS) {
+        if (!TAGS.hasOwnProperty(t)) continue;
+        if (counts[t] >= 3) {
+          out.push({
+            title: TAGS[t].title,
+            detail: '记录过的 ' + days + ' 天里有 ' + counts[t] + ' 天勾了「' + TAGS[t].label + '」。',
+            key: TAGS[t].key,
+            n: counts[t]
+          });
+        }
+      }
+      if (lowMood >= 3) {
+        out.push({
+          title: '心情偏低的日子有点多',
+          detail: '记录过的 ' + days + ' 天里有 ' + lowMood + ' 天选了「不太好」或更差。',
+          key: 'do',
+          n: lowMood
+        });
+      }
+
+      out.sort(function (a, b) { return b.n - a.n; });
+      return out.slice(0, 3);
+    }
+
+    var findings = computeFindings(records);
     var host2 = document.querySelector('section[aria-labelledby="findings-title"]');
     if (host2) {
       var h2 = host2.querySelector('h2');
@@ -700,7 +913,7 @@
         fArticle.appendChild(make('p', findings[f].detail));
         var link = make('p');
         var a2 = make('a', '看依据 →');
-        a2.href = findings[f].link;
+        a2.href = 'card.html?key=' + findings[f].key;   // 按这条发现的类型跳到对应的知识卡
         link.appendChild(a2);
         fArticle.appendChild(link);
         host2.appendChild(fArticle);
@@ -864,12 +1077,21 @@
       }
       paintPlaces();
 
-      // 城市一改，区县选项立刻跟着换
-      cityInput.addEventListener('input', function () { fillDistricts(''); });
-      cityInput.addEventListener('change', function () { fillDistricts(''); });
+      // 这次保存是不是要用定位坐标：点了「用当前位置」就置 true，手动改城市就置回 false
+      var useCoords = !!savedSettings.useCoords;
+      var savedLat = savedSettings.lat;
+      var savedLon = savedSettings.lon;
 
-      // 「用当前位置」：浏览器只能给经纬度；经纬度→城市名要地图服务的接口，
-      // 那是第二轮接接口时的事，这一轮先把坐标拿下来给用户看
+      // 城市一改，区县选项立刻跟着换；同时说明「以城市为准」
+      function onCityEdited() {
+        fillDistricts('');
+        useCoords = false;
+      }
+      cityInput.addEventListener('input', onCityEdited);
+      cityInput.addEventListener('change', onCityEdited);
+
+      // 「用当前位置」：拿到经纬度就存下来，首页直接按坐标查天气，
+      // 不必再把城市名打对（城市名只用来显示）
       var locateBtn = sForm.querySelector('#locate');
       if (locateBtn && 'geolocation' in navigator) {
         locateBtn.addEventListener('click', function () {
@@ -877,10 +1099,11 @@
           tip.textContent = '正在请求位置权限…';
           navigator.geolocation.getCurrentPosition(
             function (pos) {
-              var lat = pos.coords.latitude.toFixed(2);
-              var lng = pos.coords.longitude.toFixed(2);
-              tip.textContent = '拿到了坐标：北纬 ' + lat + '，东经 ' + lng +
-                '。城市名要地图服务才能翻译，先手动把城市填上。';
+              savedLat = Number(pos.coords.latitude.toFixed(4));
+              savedLon = Number(pos.coords.longitude.toFixed(4));
+              useCoords = true;
+              tip.textContent = '已记下当前位置（北纬 ' + savedLat + '，东经 ' + savedLon +
+                '），点保存后首页按这个坐标查天气。';
             },
             function () {
               tip.textContent = '没拿到位置（可能拒绝了授权，或浏览器不支持），直接手填城市名吧。';
@@ -897,12 +1120,20 @@
           time: sForm.querySelector('input[name="time"]').value,
           way: checkedValue(sForm, 'way')
         };
+        if (useCoords && typeof savedLat === 'number' && typeof savedLon === 'number') {
+          saved.lat = savedLat;
+          saved.lon = savedLon;
+          saved.useCoords = true;
+        }
         writeJSON(SETTINGS_KEY, saved);
         rememberPlace(saved.city, saved.district);
-        getTip(sForm).textContent = saved.city
-          ? '已保存。回首页看看天气标题变了没有。'
-          : '已保存。城市还是空的，首页会先用默认城市。';
+        getTip(sForm).textContent = saved.useCoords
+          ? '已保存。首页会按你的定位查天气。'
+          : (saved.city
+            ? '已保存。回首页看看天气标题变了没有。'
+            : '已保存。城市还是空的，首页会先用默认城市。');
       });
     }
   }
 })();
+

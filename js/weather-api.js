@@ -270,8 +270,20 @@
 
   window.JRYI_WEATHER_API = {
     load: function (opts) {
-      var city = ((opts && opts.city) || '').trim() || '杭州';
+      var city = ((opts && opts.city) || '').trim();
       var district = ((opts && opts.district) || '').trim();
+      var lat = opts && opts.lat;
+      var lon = opts && opts.lon;
+
+      // 有定位坐标就直接用坐标查，省掉「城市名 → 经纬度」这一步，也不用把城市名打对
+      if (typeof lat === 'number' && typeof lon === 'number') {
+        return forecast(lat, lon).then(function (res) {
+          var geo = { lat: lat, lon: lon, name: city || '当前位置', region: '' };
+          return build(geo, res.raw, city || '当前位置', district, res.model, res.hours);
+        });
+      }
+
+      city = city || '杭州';
       return geocode(city).then(function (geo) {
         return forecast(geo.lat, geo.lon).then(function (res) {
           return build(geo, res.raw, city, district, res.model, res.hours);
