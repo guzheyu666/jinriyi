@@ -82,16 +82,14 @@ body {
   padding-block-end: calc(var(--sp-6) + 64px);
 }
 
-/* 大背景：五层叠出来，不是一块死板的纯色。
-   1) 四周压一圈很淡的暗角，让中间的纸面浮起来
-   2) 右上角一团暖光（晴天像太阳，阴天像云后透出来的亮）
-   3) 左上一点白雾，把光带开
-   4) 左下角的冷影，把纸压住、不让它往上飘
-   5) 主体天光：从上到下越来越沉
-   全部固定在视口上，所以滚动时背景不动，只有内容在走。
+/* 大背景：多色渐变，不是单一色系从浅到深。
+   底色是一条冷暖过渡的斜向渐变，上面压四团不同颜色的光：
+   左上蓝、右上杏、左下薄荷、右下淡紫。几层都很淡，但叠在一起就有颜色层次，
+   不会像单一颜色那样一整片。
+   全部固定在视口上，滚动时背景不动，只有内容在走。
 
-   底色跟着天气走：render.js 会把 data-sky 写到 body 上（sunny / cloudy / overcast / rain / snow），
-   下面那几组变量按天气换，页面就跟着「应景」。 */
+   render.js 会把 data-sky 写到 body 上（sunny / cloudy / overcast / rain / snow），
+   下面几组按天气换「哪几色更浓」，四团光始终都是不同色，不会退回单色。 */
 html {
   background-color: var(--bg);
   min-height: 100%;
@@ -100,75 +98,88 @@ html {
 body {
   background-color: var(--bg);
   background-image:
-    radial-gradient(130% 100% at 50% 38%, transparent 50%, var(--vignette) 100%),
-    radial-gradient(108% 64% at 92% -8%, var(--glow) 0%, transparent 62%),
-    radial-gradient(70% 44% at 2% 0%, var(--haze) 0%, transparent 62%),
-    radial-gradient(96% 64% at 6% 110%, var(--shade) 0%, transparent 70%),
-    linear-gradient(170deg, var(--bg-top) 0%, var(--bg-mid) 28%, var(--bg-mid) 52%, var(--bg-low) 78%, var(--bg-bottom) 100%);
+    radial-gradient(130% 100% at 50% 38%, transparent 55%, var(--vignette) 100%),
+    radial-gradient(62% 46% at 14% -4%, var(--c1) 0%, transparent 70%),
+    radial-gradient(58% 44% at 92% 2%, var(--c2) 0%, transparent 70%),
+    radial-gradient(66% 50% at 4% 104%, var(--c3) 0%, transparent 72%),
+    radial-gradient(60% 46% at 96% 100%, var(--c4) 0%, transparent 72%),
+    linear-gradient(165deg, var(--bg-top) 0%, var(--bg-mid) 45%, var(--bg-bottom) 100%);
   background-attachment: fixed;
   background-repeat: no-repeat;
   min-height: 100vh;
 }
 
-/* 晴天：暖橙，右上那团光最亮 */
+/* 晴天：杏 + 珊瑚 + 一点蓝紫压住，暖但不单调 */
 body[data-sky="sunny"] {
-  --bg: #dcc7a9;
-  --bg-top: #f8f1e6;
-  --bg-mid: #efe2cf;
-  --bg-low: #e5d4bd;
-  --bg-bottom: #d8c3a6;
-  --glow: rgba(255, 186, 104, 0.34);
-  --haze: rgba(255, 250, 240, 0.5);
-  --shade: rgba(160, 112, 60, 0.18);
+  --bg: #e7d3b8;
+  --bg-top: #fdf4e7;
+  --bg-mid: #f6e3cd;
+  --bg-bottom: #e6c9ac;
+  --c1: rgba(150, 175, 215, 0.4);
+  --c2: rgba(255, 178, 118, 0.55);
+  --c3: rgba(255, 214, 160, 0.5);
+  --c4: rgba(198, 168, 225, 0.32);
 }
 
-/* 多云：蓝灰，冷暖各一半 */
+/* 多云：蓝 + 杏 + 薄荷，冷暖各一半 */
 body[data-sky="cloudy"] {
-  --bg: #c3d3de;
-  --bg-top: #f0f5f8;
-  --bg-mid: #dfe9ef;
-  --bg-low: #cddbe4;
-  --bg-bottom: #bccdd8;
-  --glow: rgba(255, 236, 206, 0.3);
-  --haze: rgba(255, 255, 255, 0.5);
-  --shade: rgba(70, 100, 122, 0.22);
+  --bg: #cfdae4;
+  --bg-top: #f2f6fa;
+  --bg-mid: #e2eaf1;
+  --bg-bottom: #c9d7e2;
+  --c1: rgba(126, 160, 214, 0.45);
+  --c2: rgba(255, 205, 160, 0.42);
+  --c3: rgba(150, 210, 195, 0.4);
+  --c4: rgba(186, 170, 225, 0.32);
 }
 
-/* 雨：更深的青蓝，像窗外的雨天 */
+/* 阴天：青灰为主，四团光都收一档，避免太花 */
+body[data-sky="overcast"] {
+  --bg: #c3d2cd;
+  --bg-top: #eef3f0;
+  --bg-mid: #dde7e2;
+  --bg-bottom: #c2d2cc;
+  --c1: rgba(130, 158, 190, 0.36);
+  --c2: rgba(232, 208, 178, 0.34);
+  --c3: rgba(140, 190, 178, 0.34);
+  --c4: rgba(176, 170, 205, 0.28);
+}
+
+/* 雨：蓝 + 青 + 一点紫，整体压深，像窗外的雨天 */
 body[data-sky="rain"] {
-  --bg: #a6bcc7;
-  --bg-top: #e6eef2;
-  --bg-mid: #cfdde4;
-  --bg-low: #b8cbd4;
-  --bg-bottom: #a3b9c4;
-  --glow: rgba(180, 205, 220, 0.28);
-  --haze: rgba(255, 255, 255, 0.32);
-  --shade: rgba(36, 66, 86, 0.3);
+  --bg: #a8bdc9;
+  --bg-top: #e8eff3;
+  --bg-mid: #cfdde5;
+  --bg-bottom: #a6bcc8;
+  --c1: rgba(92, 128, 178, 0.45);
+  --c2: rgba(170, 200, 215, 0.4);
+  --c3: rgba(110, 165, 170, 0.4);
+  --c4: rgba(150, 140, 195, 0.3);
 }
 
-/* 雪：泛白的冰蓝 */
+/* 雪：冰蓝 + 淡紫 + 极淡的杏，泛白 */
 body[data-sky="snow"] {
-  --bg: #d3e0ea;
-  --bg-top: #f9fcff;
-  --bg-mid: #ecf2f8;
-  --bg-low: #dde8f1;
-  --bg-bottom: #cddbe7;
-  --glow: rgba(255, 255, 255, 0.5);
-  --haze: rgba(255, 255, 255, 0.55);
-  --shade: rgba(120, 150, 180, 0.18);
+  --bg: #d5e1ec;
+  --bg-top: #fbfdff;
+  --bg-mid: #eef4fa;
+  --bg-bottom: #d2e0ec;
+  --c1: rgba(160, 190, 230, 0.42);
+  --c2: rgba(240, 232, 245, 0.5);
+  --c3: rgba(190, 215, 235, 0.42);
+  --c4: rgba(205, 190, 230, 0.32);
 }
 
-/* 深色模式里这些天气底色先不跟着变，统一用 base.css 里那套深色，夜里别太花 */
+/* 深色模式：同样是多色，只是都压暗，夜里别太花 */
 @media (prefers-color-scheme: dark) {
   body[data-sky] {
     --bg: #101917;
-    --bg-top: #1d2a26;
-    --bg-mid: #18241f;
-    --bg-low: #141d1a;
-    --bg-bottom: #101815;
-    --glow: rgba(233, 176, 106, 0.14);
-    --haze: rgba(255, 255, 255, 0.05);
-    --shade: rgba(0, 0, 0, 0.45);
+    --bg-top: #1b2723;
+    --bg-mid: #17211e;
+    --bg-bottom: #111a17;
+    --c1: rgba(70, 110, 160, 0.28);
+    --c2: rgba(190, 140, 90, 0.18);
+    --c3: rgba(60, 130, 120, 0.2);
+    --c4: rgba(130, 110, 170, 0.22);
   }
 }
 
