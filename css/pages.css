@@ -485,6 +485,40 @@ form > p:last-child a {
   margin-block-start: var(--sp-3);
 }
 
+/* ---------- 设置：用过的位置 ---------- */
+
+/* 一排小胶囊，点一下就填回表单；最多 10 条 */
+.place-history {
+  margin-block-start: var(--sp-4);
+  padding-block-start: var(--sp-3);
+  border-top: 1px dashed var(--line);
+}
+
+.place-history-title {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+  letter-spacing: 0.06em;
+}
+
+/* 历史胶囊比选项胶囊矮一点，别和上面的选择混淆 */
+.place-chip {
+  font: inherit;
+  font-size: var(--fs-s);
+  min-height: 34px;
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.place-chip:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
 /* ---------- 选项胶囊（chips）：单选/多选的新样子 ----------
    小圆点在大拇指上太难点，改成整块胶囊：点字 = 选中，选中整块变深色。
    input 只是被「视觉隐藏」，还在页面里：Tab 键照样能走到，读屏也读得到。 */
@@ -552,8 +586,7 @@ label.chip:has(input:checked) span {
 }
 
 /* 备注字数提示，靠右 */
-form p.counter {
-  margin-block: var(--sp-1) 0;
+form p.counter {  margin-block: var(--sp-1) 0;
   font-size: var(--fs-xs);
   color: var(--ink-2);
   text-align: end;

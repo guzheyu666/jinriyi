@@ -42,11 +42,20 @@
           <label for="district">区县（可选，填了更精确）</label>
         </p>
         <p>
-          <input type="text" id="district" name="district" placeholder="比如：金水区">
+          <!-- 区县：城市填对了就换成下拉框，选项由 render.js 从 data/regions.js 里取；
+               城市不在表里（比如国外）就退回手打，别把用户卡死 -->
+          <select id="district" name="district"></select>
+          <input type="text" id="district-text" placeholder="比如：金水区" hidden>
         </p>
         <p>
           <button type="button" id="locate">用当前位置</button>
         </p>
+
+        <!-- 用过的位置：点一下就填回表单，最多留 10 条 -->
+        <div id="place-history" class="place-history" hidden>
+          <p class="place-history-title">用过的位置</p>
+          <p class="chips" id="place-history-list"></p>
+        </div>
       </fieldset>
 
       <fieldset>
@@ -82,6 +91,7 @@
     <p>2026 淳阳项目组前端第一轮 · 今日宜</p>
   </footer>
 
+  <script src="data/regions.js" defer></script>
   <script src="js/nav.js" defer></script>
   <script src="js/render.js" defer></script>
 

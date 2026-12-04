@@ -709,20 +709,128 @@
     }
   }
 
-  /* ---------- 设置：打开时回填，提交时保存 ---------- */
+  /* ---------- 设置：位置 / 区县联动 / 用过的位置 ---------- */
 
   if (page === 'settings') {
     var sForm = document.querySelector('form');
+    var PLACE_KEY = 'jryi.places';        // 用过的位置，最多留 10 条
+    var PLACE_MAX = 10;
 
     if (sForm) {
+      var cityInput = sForm.querySelector('#city');
+      var districtSelect = sForm.querySelector('#district');
+      var districtText = sForm.querySelector('#district-text');
       var savedSettings = readJSON(SETTINGS_KEY);
-      if (savedSettings.city) sForm.querySelector('[name="city"]').value = savedSettings.city;
-      if (savedSettings.district) sForm.querySelector('[name="district"]').value = savedSettings.district;
+
+      // 城市 → 区县表。data/regions.js 里没有这个城市（比如国外），就退回手打
+      function districtsOf(city) {
+        var table = window.JRYI_REGIONS || {};
+        if (!city) return null;
+        var name = city.trim();
+        if (table[name]) return table[name];
+        var short = name.replace(/(市|地区|盟|自治州|特别行政区)$/, '');
+        if (table[short]) return table[short];
+        // 用户可能只打了前两个字，比如「开封」对「开封市」；反过来也试一次
+        for (var k in table) {
+          if (table.hasOwnProperty(k) && (k.indexOf(name) === 0 || name.indexOf(k) === 0)) return table[k];
+        }
+        return null;
+      }
+
+      // 按城市重画区县下拉；keep 是当前要选中的那个
+      function fillDistricts(keep) {
+        var list = districtsOf(cityInput.value);
+        var useSelect = !!(list && list.length);
+
+        districtSelect.hidden = !useSelect;
+        districtText.hidden = useSelect;
+
+        if (!useSelect) {
+          districtText.value = keep || '';
+          return;
+        }
+
+        districtSelect.innerHTML = '';
+        districtSelect.appendChild(make('option', '不填（只看城市）', ''));
+        districtSelect.firstChild.value = '';
+
+        for (var i = 0; i < list.length; i++) {
+          var opt = make('option', list[i], '');
+          opt.value = list[i];
+          districtSelect.appendChild(opt);
+        }
+
+        // 上次存的值可能不在列表里（比如用户手打过「顺河区」，表里叫「顺河回族区」）：
+        // 补一个选项，别让保存过的值凭空消失
+        if (keep) {
+          var exists = false;
+          for (var j = 0; j < districtSelect.options.length; j++) {
+            if (districtSelect.options[j].value === keep) exists = true;
+          }
+          if (!exists) {
+            var extra = make('option', keep, '');
+            extra.value = keep;
+            districtSelect.appendChild(extra);
+          }
+          districtSelect.value = keep;
+        }
+      }
+
+      function currentDistrict() {
+        return districtSelect.hidden ? districtText.value.trim() : districtSelect.value;
+      }
+
+      // 用过的位置：去重、最近的排最前、最多 10 条
+      function readPlaces() {
+        var arr = readJSON(PLACE_KEY).list;
+        return Array.isArray(arr) ? arr : [];
+      }
+
+      function rememberPlace(city, district) {
+        if (!city) return;
+        var list = readPlaces().filter(function (p) {
+          return !(p.city === city && (p.district || '') === (district || ''));
+        });
+        list.unshift({ city: city, district: district || '' });
+        writeJSON(PLACE_KEY, { list: list.slice(0, PLACE_MAX) });
+        paintPlaces();
+      }
+
+      function paintPlaces() {
+        var box = document.getElementById('place-history');
+        var host = document.getElementById('place-history-list');
+        if (!box || !host) return;
+
+        var list = readPlaces().slice(0, PLACE_MAX);   // 渲染时也截一刀，别让旧数据撑破 10 条
+        box.hidden = list.length === 0;
+        host.innerHTML = '';
+
+        for (var i = 0; i < list.length; i++) {
+          (function (place) {
+            var chip = make('button', place.city + (place.district ? ' · ' + place.district : ''), 'place-chip');
+            chip.type = 'button';
+            chip.addEventListener('click', function () {
+              cityInput.value = place.city;
+              fillDistricts(place.district);
+            });
+            host.appendChild(chip);
+          })(list[i]);
+        }
+      }
+
+      // 打开页面：回填上次的设置
+      if (savedSettings.city) cityInput.value = savedSettings.city;
+      fillDistricts('district' in savedSettings ? savedSettings.district : (savedSettings.city ? '' : ''));
       if (savedSettings.time) sForm.querySelector('input[name="time"]').value = savedSettings.time;
       if (savedSettings.way) {
         var wayRadio = sForm.querySelector('input[name="way"][value="' + savedSettings.way + '"]');
         if (wayRadio) wayRadio.checked = true;
       }
+      paintPlaces();
+
+      // 城市一改，区县选项立刻跟着换
+      cityInput.addEventListener('input', function () { fillDistricts(''); });
+      cityInput.addEventListener('change', function () { fillDistricts(''); });
 
       // 「用当前位置」：浏览器只能给经纬度；经纬度→城市名要地图服务的接口，
       // 那是第二轮接接口时的事，这一轮先把坐标拿下来给用户看
@@ -748,12 +856,13 @@
       sForm.addEventListener('submit', function (event) {
         event.preventDefault();
         var saved = {
-          city: sForm.querySelector('[name="city"]').value.trim(),
-          district: sForm.querySelector('[name="district"]').value.trim(),
+          city: cityInput.value.trim(),
+          district: currentDistrict(),
           time: sForm.querySelector('input[name="time"]').value,
           way: checkedValue(sForm, 'way')
         };
         writeJSON(SETTINGS_KEY, saved);
+        rememberPlace(saved.city, saved.district);
         getTip(sForm).textContent = saved.city
           ? '已保存。回首页看看天气标题变了没有。'
           : '已保存。城市还是空的，首页会先用默认城市。';
