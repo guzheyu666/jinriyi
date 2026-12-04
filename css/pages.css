@@ -16,6 +16,47 @@
 
 .empty-box a { font-weight: 600; }
 
+/* ---------- 首页：首次进入先问位置 ---------- */
+
+.first-visit {
+  padding: var(--sp-4);
+  margin-block-end: var(--sp-3);
+  border-radius: 18px;
+  background: var(--accent-soft);
+  box-shadow: var(--shadow-card);
+}
+
+.first-visit[hidden] { display: none; }
+
+.first-visit h2 {
+  font-size: var(--fs-h3);
+  color: #6f4510;
+  margin-block-end: var(--sp-1);
+}
+
+.first-visit p {
+  margin-block: 0 var(--sp-3);
+  font-size: var(--fs-s);
+  color: #7a5310;
+}
+
+.first-visit .first-visit-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: 0;
+}
+
+.first-visit button {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink);
+  border-radius: 999px;
+  font-size: var(--fs-s);
+}
+
+.first-visit a { font-size: var(--fs-s); }
+
 /* ---------- 首页：到点提醒 ---------- */
 
 /* 到点了还没看今天的建议：一条窄长的提醒条，看完点「知道了」当天不再出现 */
@@ -113,7 +154,7 @@ section[aria-labelledby="weather-title"] dl {
 }
 
 section[aria-labelledby="weather-title"] dt {
-  color: rgba(255, 255, 255, 0.58);
+  color: rgba(255, 255, 255, 0.82);   /* 0.58 压在中段底色上只有 3.3:1，不够看，提到 0.82 */
   font-size: var(--fs-xs);
   align-self: end;               /* 标签贴底，跟旁边的值对齐 */
   padding-block-end: 3px;
@@ -159,7 +200,7 @@ section[aria-labelledby="weather-title"] dd.warn {
 section[aria-labelledby="weather-title"] dd small {
   margin-inline-start: 5px;
   font-size: var(--fs-xs);
-  color: rgba(255, 255, 255, 0.62);
+  color: rgba(255, 255, 255, 0.82);
 }
 
 /* 天气卡底部一行小字：数据更新时间和来源 */
@@ -167,7 +208,7 @@ section[aria-labelledby="weather-title"] dd small {
   position: relative;
   margin-block-start: var(--sp-4);
   font-size: var(--fs-xs);
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.78);
 }
 
 /* ---------- 首页：接下来几小时 ---------- */
@@ -205,7 +246,7 @@ section[aria-labelledby="weather-title"] dd small {
 
 .sky-hour-time {
   font-size: var(--fs-xs);
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.8);
   font-variant-numeric: tabular-nums;
 }
 
@@ -582,6 +623,55 @@ form > p:last-child a {
   border-color: var(--accent);
 }
 
+/* 深色模式下几处写死的暖色要提亮，不然深底上看不清 */
+@media (prefers-color-scheme: dark) {  .advice-tag { color: #f2cf9a; }
+
+  aside h2,
+  .first-visit h2,
+  .first-visit p,
+  section[aria-labelledby="basis-title"] strong,
+  .reminder p {
+    color: #f0c98a;
+  }
+
+  .reminder button {
+    color: #f0c98a;
+    border-color: rgba(240, 201, 138, 0.4);
+  }
+
+  .reminder,
+  .first-visit {
+    background: rgba(230, 168, 96, 0.12);
+  }
+
+  .first-visit button {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1b1204;
+  }
+
+  /* 天气卡在夜里别那么亮：同样是「晴天」，深色下换成暗一档的橙色 */
+  section[aria-labelledby="weather-title"][data-sky="sunny"] {
+    background: linear-gradient(150deg, #8a5a24 0%, #6d431f 52%, #472a14 100%);
+  }
+
+  section[aria-labelledby="weather-title"][data-sky="cloudy"] {
+    background: linear-gradient(150deg, #46586a 0%, #334656 52%, #26323e 100%);
+  }
+
+  section[aria-labelledby="weather-title"][data-sky="rain"] {
+    background: linear-gradient(150deg, #33495a 0%, #22333f 52%, #17242c 100%);
+  }
+
+  section[aria-labelledby="weather-title"][data-sky="snow"] {
+    background: linear-gradient(150deg, #4d5c6c 0%, #3a4653 52%, #2a333d 100%);
+  }
+
+  section[aria-labelledby="weather-title"] {
+    background: linear-gradient(150deg, #45524e 0%, #333d3a 52%, #242c29 100%);
+  }
+}
+
 /* ---------- 选项胶囊（chips）：单选/多选的新样子 ----------
    小圆点在大拇指上太难点，改成整块胶囊：点字 = 选中，选中整块变深色。
    input 只是被「视觉隐藏」，还在页面里：Tab 键照样能走到，读屏也读得到。 */
@@ -754,6 +844,26 @@ section[aria-labelledby="findings-title"] article h3 {
 section[aria-labelledby="findings-title"] article p {
   font-size: var(--fs-s);
   margin-block: 0;
+}
+
+/* 那天点过「照做了/没照做」：右上角一个小点，实心=照做了，空心=没照做 */
+td[data-fb] {
+  position: relative;
+}
+
+td[data-fb]::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+}
+
+td[data-fb="done"]::after {
+  background: var(--accent);
 }
 
 /* 今天那一格：描一圈重点色，一眼找到自己在哪 */

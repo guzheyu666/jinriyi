@@ -75,43 +75,6 @@
   /* ---------- 首页：天气 + 三条建议（数据都在 data/ 里） ---------- */
 
   if (page === 'index') {
-    // 到点提醒：设置里填了时间、选了提醒方式，过了点还没看过今天的建议就冒一条
-    (function reminder() {
-      var box = document.getElementById('reminder');
-      var text = document.getElementById('reminder-text');
-      var ok = document.getElementById('reminder-ok');
-      if (!box || !text || !ok) return;
-
-      // 这段在 savedSettings 之前跑，所以自己读一次设置
-      var st = readJSON(SETTINGS_KEY);
-      var way = st.way || 'off';
-      if (way === 'off') return;
-
-      var at = st.time || '';
-      if (!at) return;
-
-      var now = new Date();
-      var hhmm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
-      if (hhmm < at) return;                                   // 还没到点
-
-      if (readJSON('jryi.reminded') === todayKey()) return;    // 今天已经提醒过 / 点过了
-
-      text.textContent = at + ' 的提醒：今天的三条建议已经更新，出门前看一眼。';
-      box.hidden = false;
-
-      ok.addEventListener('click', function () {
-        writeJSON('jryi.reminded', todayKey());
-        box.hidden = true;
-      });
-
-      // 选了「浏览器通知」并且授权过，就顺手弹一条系统通知；没授权也不影响页面里的这条
-      if (way === 'push' && 'Notification' in window && Notification.permission === 'granted') {
-        try {
-          new Notification('今日宜', { body: '今天的三条建议已经更新，出门前看一眼。' });
-        } catch (e) { /* 有些浏览器不允许不带用户手势弹通知，忽略 */ }
-      }
-    })();
-
     // 页头那个日期原来写死在 HTML 里（写着 12 月 3 日），打开就是旧的。这里改成跟着今天走
     var dateEl = document.querySelector('header time');
     if (dateEl) {
@@ -160,6 +123,88 @@
     var cityForWeather = useCoords
       ? ((savedSettings.city || '').trim() || '当前位置')
       : ((savedSettings.city || '').trim() || weather.city || '杭州');
+
+    // 第一次进来：没城市、没定位、也没缓存过天气 —— 先问位置，别默认拿杭州糊弄
+    (function firstVisit() {
+      var box = document.getElementById('first-visit');
+      if (!box) return;
+      if (savedSettings.city || useCoords) return;
+
+      var cache = null;
+      try { cache = localStorage.getItem(WEATHER_CACHE + cityForWeather); } catch (e) { cache = null; }
+      if (cache) return;
+
+      box.hidden = false;
+
+      var btn = document.getElementById('first-locate');
+      if (btn && 'geolocation' in navigator) {
+        btn.addEventListener('click', function () {
+          btn.disabled = true;
+          btn.textContent = '正在定位…';
+          navigator.geolocation.getCurrentPosition(
+            function (pos) {
+              var st = readJSON(SETTINGS_KEY);
+              st.city = st.city || '';
+              st.district = st.district || '';
+              st.lat = Number(pos.coords.latitude.toFixed(4));
+              st.lon = Number(pos.coords.longitude.toFixed(4));
+              st.useCoords = true;
+              if (!st.way) st.way = 'in';
+              if (!st.time) st.time = '07:30';
+              writeJSON(SETTINGS_KEY, st);
+              location.reload();
+            },
+            function () {
+              btn.disabled = false;
+              btn.textContent = '用当前位置';
+              var p = box.querySelector('p');
+              if (p) p.textContent = '没拿到位置（可能拒绝了授权）。点右边手动选城市也一样。';
+            }
+          );
+        });
+      } else if (btn) {
+        btn.hidden = true;
+      }
+    })();
+
+    // 到点提醒：设置里填了时间、选了提醒方式，过了点还没看过今天的建议就冒一条
+    (function reminder() {
+      var box = document.getElementById('reminder');
+      var text = document.getElementById('reminder-text');
+      var ok = document.getElementById('reminder-ok');
+      if (!box || !text || !ok) return;
+
+      // 这段在 savedSettings 之前跑，所以自己读一次设置
+      var st = readJSON(SETTINGS_KEY);
+      var way = st.way || 'off';
+      if (way === 'off') return;
+
+      var at = st.time || '';
+      if (!at) return;
+
+      var now = new Date();
+      var hhmm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+      if (hhmm < at) return;                                   // 还没到点
+
+      if (readJSON('jryi.reminded') === todayKey()) return;    // 今天已经提醒过 / 点过了
+
+      text.textContent = at + ' 的提醒：今天的三条建议已经更新，出门前看一眼。';
+      box.hidden = false;
+
+      ok.addEventListener('click', function () {
+        writeJSON('jryi.reminded', todayKey());
+        box.hidden = true;
+      });
+
+      // 选了「浏览器通知」并且授权过，就顺手弹一条系统通知；没授权也不影响页面里的这条
+      if (way === 'push' && 'Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification('今日宜', { body: '今天的三条建议已经更新，出门前看一眼。' });
+        } catch (e) { /* 有些浏览器不允许不带用户手势弹通知，忽略 */ }
+      }
+    })();
+
+
 
     function readWeatherCache(name) {
       try {
@@ -402,9 +447,14 @@
 
     // 文案里的 {temp}、{wind} 换成当天真实的温度和风向风级
     function fillWeatherTokens(text) {
+      var t = wx('温度', '');
+      var w = wx('风', '');
+      // 天气还没拿到就别硬拼「外面 今天的气温」这种话，整段开头去掉
+      var lead = (t && w) ? ('外面 ' + t + '、' + w + '：') : '';
       return String(text)
-        .replace(/\{temp\}/g, wx('温度', '今天的气温'))
-        .replace(/\{wind\}/g, wx('风', '现在的风'));
+        .replace(/\{weatherLead\}/g, lead)
+        .replace(/\{temp\}/g, t || '今天的气温')
+        .replace(/\{wind\}/g, w || '现在的风');
     }
 
     // 天气换了以后，把还停在「按档案生成的那条」的卡刷新一遍；
@@ -723,6 +773,7 @@
   if (page === 'record') {
     var stored = readJSON(KEY);
     var records = Object.keys(stored).length ? stored : (window.JRYI_MOCK ? window.JRYI_MOCK.checkins : {});
+    var feedbackAll = readJSON(FEEDBACK_KEY);   // 哪天对哪条建议点了「照做了/没照做」
 
     var title = document.getElementById('calendar-title');
     var caption = document.querySelector('table caption');
@@ -780,6 +831,13 @@
 
           // 今天的格子描一圈重点色，一眼找到自己在哪
           if (key === todayKey()) td.setAttribute('data-today', '1');
+
+          // 那天点过「照做了/没照做」的，格子上点一个小点（实心=照做了，空心=没照做）
+          var fb = feedbackAll[key] || {};
+          var fbDone = (fb.wear === 'done' || fb.eat === 'done' || fb.do === 'done');
+          var fbSkip = (fb.wear === 'skip' || fb.eat === 'skip' || fb.do === 'skip');
+          if (fbDone) td.setAttribute('data-fb', 'done');
+          else if (fbSkip) td.setAttribute('data-fb', 'skip');
 
           tr.appendChild(td);
           day++;
@@ -844,6 +902,14 @@
       briefList.appendChild(make('dd', bodyText));
 
       briefNote.textContent = record.note ? '备注：' + record.note : '那天没写备注。';
+
+      // 那天对三条建议的反馈，有哪条写哪条
+      var fb = feedbackAll[key] || {};
+      var said = [];
+      if (fb.wear) said.push('穿：' + (fb.wear === 'done' ? '照做了' : '没照做'));
+      if (fb.eat) said.push('吃：' + (fb.eat === 'done' ? '照做了' : '没照做'));
+      if (fb.do) said.push('做：' + (fb.do === 'done' ? '照做了' : '没照做'));
+      if (said.length) briefNote.textContent += '　那天' + said.join('，') + '。';
 
       // 依据跳哪张卡，按那天勾的身体情况来：肠胃/皮肤 → 吃的卡，头沉/没睡好 → 做的卡
       var briefLink = document.getElementById('day-brief-link');

@@ -33,6 +33,16 @@
 
   <main>
 
+    <!-- 第一次进来（没填过城市、也没定位过）：先问在哪，别默认拿一个城市的天气糊弄 -->
+    <section id="first-visit" class="first-visit" aria-labelledby="first-visit-title" hidden>
+      <h2 id="first-visit-title">先告诉我你在哪</h2>
+      <p>天气要按你所在的城市查，填一次就够了。</p>
+      <p class="first-visit-actions">
+        <button type="button" id="first-locate">用当前位置</button>
+        <a href="settings.html">手动选城市 →</a>
+      </p>
+    </section>
+
     <!-- 到点了还没看过今天的建议时，这里冒一条提醒；点「知道了」今天就不再出现 -->
     <section id="reminder" class="reminder" aria-labelledby="reminder-text" hidden>
       <p id="reminder-text"></p>
