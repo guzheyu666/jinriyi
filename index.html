@@ -33,6 +33,12 @@
 
   <main>
 
+    <!-- 到点了还没看过今天的建议时，这里冒一条提醒；点「知道了」今天就不再出现 -->
+    <section id="reminder" class="reminder" aria-labelledby="reminder-text" hidden>
+      <p id="reminder-text"></p>
+      <button type="button" id="reminder-ok">知道了</button>
+    </section>
+
     <!-- 天气概况：整页唯一一块重色卡，底色由 render.js 按天气写成 data-sky（晴/多云/阴/雨/雪） -->
     <section aria-labelledby="weather-title" data-sky="overcast">
       <h2 id="weather-title"></h2>

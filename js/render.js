@@ -75,6 +75,43 @@
   /* ---------- 首页：天气 + 三条建议（数据都在 data/ 里） ---------- */
 
   if (page === 'index') {
+    // 到点提醒：设置里填了时间、选了提醒方式，过了点还没看过今天的建议就冒一条
+    (function reminder() {
+      var box = document.getElementById('reminder');
+      var text = document.getElementById('reminder-text');
+      var ok = document.getElementById('reminder-ok');
+      if (!box || !text || !ok) return;
+
+      // 这段在 savedSettings 之前跑，所以自己读一次设置
+      var st = readJSON(SETTINGS_KEY);
+      var way = st.way || 'off';
+      if (way === 'off') return;
+
+      var at = st.time || '';
+      if (!at) return;
+
+      var now = new Date();
+      var hhmm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+      if (hhmm < at) return;                                   // 还没到点
+
+      if (readJSON('jryi.reminded') === todayKey()) return;    // 今天已经提醒过 / 点过了
+
+      text.textContent = at + ' 的提醒：今天的三条建议已经更新，出门前看一眼。';
+      box.hidden = false;
+
+      ok.addEventListener('click', function () {
+        writeJSON('jryi.reminded', todayKey());
+        box.hidden = true;
+      });
+
+      // 选了「浏览器通知」并且授权过，就顺手弹一条系统通知；没授权也不影响页面里的这条
+      if (way === 'push' && 'Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification('今日宜', { body: '今天的三条建议已经更新，出门前看一眼。' });
+        } catch (e) { /* 有些浏览器不允许不带用户手势弹通知，忽略 */ }
+      }
+    })();
+
     // 页头那个日期原来写死在 HTML 里（写着 12 月 3 日），打开就是旧的。这里改成跟着今天走
     var dateEl = document.querySelector('header time');
     if (dateEl) {
@@ -1127,6 +1164,12 @@
         }
         writeJSON(SETTINGS_KEY, saved);
         rememberPlace(saved.city, saved.district);
+
+        // 选了「浏览器通知」就顺便问一次权限；用户拒绝也不影响页面里的那条提醒
+        if (saved.way === 'push' && 'Notification' in window && Notification.permission === 'default') {
+          try { Notification.requestPermission(); } catch (e) { /* 老浏览器忽略 */ }
+        }
+
         getTip(sForm).textContent = saved.useCoords
           ? '已保存。首页会按你的定位查天气。'
           : (saved.city

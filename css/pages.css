@@ -16,6 +16,40 @@
 
 .empty-box a { font-weight: 600; }
 
+/* ---------- 首页：到点提醒 ---------- */
+
+/* 到点了还没看今天的建议：一条窄长的提醒条，看完点「知道了」当天不再出现 */
+.reminder {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  margin-block-end: var(--sp-3);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  box-shadow: var(--shadow-card);
+}
+
+.reminder[hidden] { display: none; }
+
+.reminder p {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: var(--fs-s);
+  color: #6f4510;
+}
+
+.reminder button {
+  flex: 0 0 auto;
+  font-size: var(--fs-xs);
+  min-height: 34px;
+  padding: 0 var(--sp-3);
+  border-radius: 999px;
+  background: transparent;
+  color: #6f4510;
+  border-color: color-mix(in srgb, #6f4510 30%, transparent);
+}
+
 /* ---------- 首页：天气主卡 ---------- */
 
 /* 全页唯一一块重色：底色跟着天气走，白字压在上面。
