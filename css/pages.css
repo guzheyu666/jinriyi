@@ -243,10 +243,39 @@ section[aria-labelledby="advice-title"] article p {
   font-size: var(--fs-base);
 }
 
-/* 「为什么这么说」那行字号收小，别抢结论 */
-section[aria-labelledby="advice-title"] article p:nth-of-type(2) {
+/* 「为什么这么说 / 换一条」那一行：左边看依据，右边换一条 */
+section[aria-labelledby="advice-title"] article .advice-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
   font-size: var(--fs-s);
   margin-block: var(--sp-3) var(--sp-4);
+}
+
+/* 「换一条」是辅助动作：做成小胶囊，别和下面的「照做了」抢 */
+.advice-more {
+  font-size: var(--fs-xs);
+  min-height: 32px;
+  padding: 0 var(--sp-3);
+  border-radius: 999px;
+  color: var(--ink-2);
+  background: transparent;
+}
+
+.advice-more:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+/* 换过的文字淡进来一下，让人知道「换了」而不是页面抖了 */
+@keyframes swap-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+section[aria-labelledby="advice-title"] article p.swap {
+  animation: swap-in 0.24s ease-out;
 }
 
 /* 一排按钮：照做了 / 没照做 */

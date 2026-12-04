@@ -269,6 +269,11 @@
     var advice = window.JRYI_ADVICE || [];
     var savedProfile = readJSON(PROFILE_KEY);
 
+    // 「换一条」换到第几条：按天重置，换过之后刷新页面还是那一条
+    var PICK_KEY = 'jryi.advice.pick';
+    var pickState = readJSON(PICK_KEY);
+    if (!pickState.date || pickState.date !== todayKey()) pickState = { date: todayKey(), picks: {} };
+
     // 档案 → 文案：先看 main 那一层（换整句），再看 tail 那一层（补半句）。
     // 没填过的字段就当默认，所以不管档案是空的还是填了一半，都有话说。
     function adviceText(item) {
@@ -294,13 +299,42 @@
       h3.appendChild(document.createTextNode(one.title));
       article.appendChild(h3);
 
-      article.appendChild(make('p', adviceText(one)));
+      // 0 = 按档案生成的那条；1、2、3… 是 more 里的备选
+      var pick = pickState.picks[one.key] || 0;
+      if (!one.more || pick > one.more.length || pick < 0) pick = 0;
 
-      var why = make('p');
+      var textP = make('p', pick === 0 ? adviceText(one) : one.more[pick - 1]);
+      textP.setAttribute('aria-live', 'polite');   // 换了一条，读屏也会念出来
+      article.appendChild(textP);
+
+      var actions = make('p', '', 'advice-actions');
       var whyLink = make('a', '为什么这么说 →');
       whyLink.href = 'card.html?key=' + one.key;   // 带上 key，知识卡才知道该显示哪一张
-      why.appendChild(whyLink);
-      article.appendChild(why);
+      actions.appendChild(whyLink);
+
+      if (one.more && one.more.length) {
+        var moreBtn = make('button', '换一条 ↻', 'advice-more');
+        moreBtn.type = 'button';
+        moreBtn.setAttribute('aria-label', '换一条「' + one.title + '」的建议');
+        (function (item, p, btn) {
+          btn.addEventListener('click', function () {
+            var st = readJSON(PICK_KEY);
+            if (!st.date || st.date !== todayKey()) st = { date: todayKey(), picks: {} };
+            var cur = st.picks[item.key] || 0;
+            cur = (cur + 1) % (item.more.length + 1);
+            st.picks[item.key] = cur;
+            writeJSON(PICK_KEY, st);
+
+            p.textContent = cur === 0 ? adviceText(item) : item.more[cur - 1];
+            p.classList.remove('swap');       // 先摘掉再重排，动画才会重放
+            void p.offsetWidth;
+            p.classList.add('swap');
+          });
+        })(one, textP, moreBtn);
+        actions.appendChild(moreBtn);
+      }
+
+      article.appendChild(actions);
 
       var row = make('p');
       var done = make('button', '照做了');
@@ -321,12 +355,14 @@
       host.appendChild(emptyBox('今天的三条建议还没生成，等一会儿刷新看看。'));
     }
 
-    // 「照做了 / 没照做」：接在渲染之后，才能找到刚画出来的按钮
+    // 「照做了 / 没照做」：接在渲染之后，才能找到刚画出来的按钮。
+    // 只认带 data-value 的按钮——否则「换一条」这种卡内按钮会被一起接上，
+    // 点它会往反馈里写一个 null，还平白多出个按下样式。
     var articles = document.querySelectorAll('#advice-list article');
     for (var i = 0; i < articles.length; i++) {
       (function (article) {
         var key = article.getAttribute('data-key');
-        var buttons = article.querySelectorAll('button');
+        var buttons = article.querySelectorAll('button[data-value]');
         if (!key || buttons.length < 2) return;
 
         var today = readJSON(FEEDBACK_KEY)[todayKey()] || {};
