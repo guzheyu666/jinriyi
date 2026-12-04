@@ -82,27 +82,94 @@ body {
   padding-block-end: calc(var(--sp-6) + 64px);
 }
 
-/* 大背景：分三层叠出来，不是一块死板的纯色。
-   1) 右上角一团暖光，像早上七点的太阳压在纸后面；
-   2) 左下角一层冷影，把纸压住，不让它往上飘；
-   3) 主体是从暖白到青灰的天光，越往下越沉。
-   三层都固定在视口上，所以滚动的时候背景不动，只有内容在走。 */
+/* 大背景：五层叠出来，不是一块死板的纯色。
+   1) 四周压一圈很淡的暗角，让中间的纸面浮起来
+   2) 右上角一团暖光（晴天像太阳，阴天像云后透出来的亮）
+   3) 左上一点白雾，把光带开
+   4) 左下角的冷影，把纸压住、不让它往上飘
+   5) 主体天光：从上到下越来越沉
+   全部固定在视口上，所以滚动时背景不动，只有内容在走。
+
+   底色跟着天气走：render.js 会把 data-sky 写到 body 上（sunny / cloudy / overcast / rain / snow），
+   下面那几组变量按天气换，页面就跟着「应景」。 */
 html {
   background-color: var(--bg);
+  min-height: 100%;
+}
+
+body {
+  background-color: var(--bg);
   background-image:
-    /* 1) 四周压一圈很淡的暗角，让中间的纸面浮起来 */
     radial-gradient(130% 100% at 50% 38%, transparent 50%, var(--vignette) 100%),
-    /* 2) 右上角一团暖光：早上七点的太阳压在纸后面 */
     radial-gradient(108% 64% at 92% -8%, var(--glow) 0%, transparent 62%),
-    /* 3) 左上一点白雾，把暖光往左带一截 */
     radial-gradient(70% 44% at 2% 0%, var(--haze) 0%, transparent 62%),
-    /* 4) 左下角的冷影，把纸压住、不让它往上飘 */
     radial-gradient(96% 64% at 6% 110%, var(--shade) 0%, transparent 70%),
-    /* 5) 主体天光：上暖白，一路沉到青灰 */
     linear-gradient(170deg, var(--bg-top) 0%, var(--bg-mid) 28%, var(--bg-mid) 52%, var(--bg-low) 78%, var(--bg-bottom) 100%);
   background-attachment: fixed;
   background-repeat: no-repeat;
-  min-height: 100%;
+  min-height: 100vh;
+}
+
+/* 晴天：暖橙，右上那团光最亮 */
+body[data-sky="sunny"] {
+  --bg: #dcc7a9;
+  --bg-top: #f8f1e6;
+  --bg-mid: #efe2cf;
+  --bg-low: #e5d4bd;
+  --bg-bottom: #d8c3a6;
+  --glow: rgba(255, 186, 104, 0.34);
+  --haze: rgba(255, 250, 240, 0.5);
+  --shade: rgba(160, 112, 60, 0.18);
+}
+
+/* 多云：蓝灰，冷暖各一半 */
+body[data-sky="cloudy"] {
+  --bg: #c3d3de;
+  --bg-top: #f0f5f8;
+  --bg-mid: #dfe9ef;
+  --bg-low: #cddbe4;
+  --bg-bottom: #bccdd8;
+  --glow: rgba(255, 236, 206, 0.3);
+  --haze: rgba(255, 255, 255, 0.5);
+  --shade: rgba(70, 100, 122, 0.22);
+}
+
+/* 雨：更深的青蓝，像窗外的雨天 */
+body[data-sky="rain"] {
+  --bg: #a6bcc7;
+  --bg-top: #e6eef2;
+  --bg-mid: #cfdde4;
+  --bg-low: #b8cbd4;
+  --bg-bottom: #a3b9c4;
+  --glow: rgba(180, 205, 220, 0.28);
+  --haze: rgba(255, 255, 255, 0.32);
+  --shade: rgba(36, 66, 86, 0.3);
+}
+
+/* 雪：泛白的冰蓝 */
+body[data-sky="snow"] {
+  --bg: #d3e0ea;
+  --bg-top: #f9fcff;
+  --bg-mid: #ecf2f8;
+  --bg-low: #dde8f1;
+  --bg-bottom: #cddbe7;
+  --glow: rgba(255, 255, 255, 0.5);
+  --haze: rgba(255, 255, 255, 0.55);
+  --shade: rgba(120, 150, 180, 0.18);
+}
+
+/* 深色模式里这些天气底色先不跟着变，统一用 base.css 里那套深色，夜里别太花 */
+@media (prefers-color-scheme: dark) {
+  body[data-sky] {
+    --bg: #101917;
+    --bg-top: #1d2a26;
+    --bg-mid: #18241f;
+    --bg-low: #141d1a;
+    --bg-bottom: #101815;
+    --glow: rgba(233, 176, 106, 0.14);
+    --haze: rgba(255, 255, 255, 0.05);
+    --shade: rgba(0, 0, 0, 0.45);
+  }
 }
 
 /* 纸纹：一层很淡的颗粒，铺在内容下面。

@@ -246,6 +246,8 @@
       // 卡片底色跟着天气走：这一页只有这一块是重色，颜色变了等于换了天
       var card = document.querySelector('section[aria-labelledby="weather-title"]');
       if (card) card.setAttribute('data-sky', skyOf(w.condition));
+      // 整页的底色也跟着变（晴天暖、雨天青、下雪泛白），别再是一成不变的青绿
+      document.body.setAttribute('data-sky', skyOf(w.condition));
 
       // 区县三种情况：设置里存过就用存的；没存过区但存过城市 → 不知道区，留空；
       // 完全没存过设置 → 用这份天气数据自带的区
