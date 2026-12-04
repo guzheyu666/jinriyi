@@ -8,6 +8,9 @@
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/pages.css">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <!-- 天气接口的两个域名，提前把连接建好，省掉一次握手时间 -->
+  <link rel="preconnect" href="https://api.open-meteo.com">
+  <link rel="preconnect" href="https://geocoding-api.open-meteo.com">
 </head>
 <body data-page="index">
 
@@ -30,10 +33,12 @@
 
   <main>
 
-    <!-- 天气概况：标题和数字都不写死在这里，由 render.js 从 data/weather.js 读进来 -->
-    <section aria-labelledby="weather-title">
+    <!-- 天气概况：整页唯一一块重色卡，底色由 render.js 按天气写成 data-sky（晴/多云/阴/雨/雪） -->
+    <section aria-labelledby="weather-title" data-sky="overcast">
       <h2 id="weather-title"></h2>
       <dl id="weather-list"></dl>
+      <!-- 接下来几小时：由 render.js 一格一格填进去，没有数据时整条藏起来 -->
+      <div id="weather-hours" class="sky-hours" aria-label="接下来几小时的天气" hidden></div>
       <p id="weather-meta" class="weather-meta"></p>
     </section>
 
@@ -53,7 +58,7 @@
 
   <!-- 页脚 -->
   <footer>
-    <p>天气和建议都来自 data/ 文件夹里的模拟数据，改数据不用改页面。</p>
+    <p>天气来自 Open-Meteo 公开接口（免费、不用密钥），连不上时自动退回 data/ 里的模拟数据；三条建议仍然是模拟数据。</p>
     <p>2026 淳阳项目组前端第一轮 · 今日宜</p>
   </footer>
 
@@ -61,6 +66,7 @@
   <script src="data/weather.js" defer></script>
   <script src="data/advice.js" defer></script>
   <script src="js/nav.js" defer></script>
+  <script src="js/weather-api.js" defer></script>
   <script src="js/render.js" defer></script>
 
 </body>

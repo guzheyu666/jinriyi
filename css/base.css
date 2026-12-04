@@ -3,8 +3,19 @@
 
 :root {
   /* 颜色：冷灰绿纸面 + 暖黄一点光，跟「阴天也安静」的调子对齐 */
-  --bg: #e7eae8;
+  /* 大背景怎么叠是 layout.css 的事，这里只管颜色 */
+  --bg: #a6c3b8;                          /* 兜底底色，渐变没铺到的地方用它 */
+  --bg-top: #e3f0ea;                      /* 天光最上面：带一点青的暖白 */
+  --bg-mid: #cbe2d9;                      /* 中段：青灰绿 */
+  --bg-low: #b8d2c8;
+  --bg-bottom: #a6c3b8;                   /* 最下面：沉下来的青灰 */
+  --glow: rgba(244, 196, 126, 0.42);      /* 右上角那团暖光 */
+  --haze: rgba(255, 252, 246, 0.34);      /* 左上角的白雾 */
+  --shade: rgba(72, 108, 102, 0.34);      /* 左下角的冷影 */
+  --vignette: rgba(31, 42, 40, 0.16);     /* 四周一圈暗角 */
   --surface: #fafaf7;
+  /* 卡片不用纯白：半透明，让底下的天光透一点上来，纸面才不像一块塑料 */
+  --card-bg: rgba(255, 255, 255, 0.72);
   --ink: #1f2426;
   --ink-2: #5e6a67;
   --line: #cbd3cf;
@@ -20,22 +31,27 @@
   --sp-6: 32px;
   --sp-7: 48px;
 
-  /* 字号 */
+  /* 字号：比上一版整体上提一档，手机上才不显得小气 */
   --fs-xs: 12px;
-  --fs-s: 13px;
-  --fs-base: 15px;
-  --fs-lead: 17px;
-  --fs-h3: 18px;
-  --fs-h2: 16px;
-  --fs-h1: 26px;
-  --fs-temp: 34px;
+  --fs-s: 14px;
+  --fs-base: 16px;
+  --fs-lead: 18px;
+  --fs-h3: 20px;
+  --fs-h2: 17px;
+  --fs-h1: 30px;
+  --fs-temp: 52px;
 
   /* 字体：标题宋体（册页感），正文黑体（手机上清楚） */
   --font-serif: "Songti SC", "STSong", "SimSun", "Source Han Serif SC", serif;
   --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
 
-  --radius: 10px;
-  --line-h: 1.75;
+  --radius: 14px;
+  --radius-lg: 22px;
+
+  /* 阴影只准备一档：卡片轻轻浮起来就够了，堆多了像模板 */
+  --shadow-card: 0 1px 2px rgba(31, 42, 40, 0.04), 0 14px 28px -20px rgba(31, 42, 40, 0.45);
+
+  --line-h: 1.7;
 }
 
 /* 重置：浏览器默认的边距各不相同，先抹平 */
@@ -46,7 +62,8 @@
 }
 
 body {
-  background: var(--bg);
+  /* 背景不在这里写：大背景（天光渐变 + 纸纹）统一放在 layout.css 的 html 上，
+     这里再写一层纯色会把上面那层盖掉 */
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: var(--fs-base);

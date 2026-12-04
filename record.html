@@ -30,7 +30,12 @@
 
     <!-- 日历：这种「行列对齐的数据」用 table 才是对的，不是排版偷懒 -->
     <section aria-labelledby="calendar-title">
-      <h2 id="calendar-title">2026 年 12 月</h2>
+      <!-- 翻月：两个按钮夹着月份。按钮上不写 onclick，事件在 render.js 里接 -->
+      <div class="calendar-head">
+        <button type="button" id="prev-month" aria-label="上一个月">‹ 上个月</button>
+        <h2 id="calendar-title">2026 年 12 月</h2>
+        <button type="button" id="next-month" aria-label="下一个月">下个月 ›</button>
+      </div>
       <table>
         <caption>12 月的心情和身体记录，点某一天可以看那天的简报</caption>
         <thead>
@@ -65,7 +70,18 @@
           </tr>
         </tbody>
       </table>
-      <p><small>有记录的那天，日期下面会跟一行心情；空格子就是那天没打卡。点某一天暂时只是跳锚点，详情页还没做。</small></p>
+      <p><small>有记录的那天，日期下面会跟一行心情，点它就能看当天的简报；空格子就是那天没打卡。</small></p>
+      <!-- 这个月一条记录都没有时，由 render.js 把这块显示出来 -->
+      <p id="calendar-empty" class="empty-box" hidden>这个月还没有打卡记录。<a href="checkin.html">去补一条 →</a></p>
+    </section>
+
+    <!-- 某一天的简报：一开始是 hidden（藏起来），点日历上有记录的那一天，
+         render.js 把内容填进来再把它显示出来。没点之前它不占位置 -->
+    <section id="day-brief" aria-labelledby="day-brief-title" hidden>
+      <h2 id="day-brief-title">这一天的简报</h2>
+      <dl id="day-brief-list"></dl>
+      <p id="day-brief-note"></p>
+      <p><a href="card.html">这一天的依据 →</a></p>
     </section>
 
     <!-- 发现：条件不满足就不出现，宁可不说话 -->

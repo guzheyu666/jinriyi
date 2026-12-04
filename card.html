@@ -11,39 +11,45 @@
 </head>
 <body data-page="card">
 
-  <!-- 二级页：从首页某条建议的「为什么」点进来，所以左上角是返回，不放主导航 -->
+  <!-- 二级页：从首页某条建议的「为什么」点进来，所以左上角是返回，不放主导航。
+       标题、依据、出处这些文字都不写死：地址上带 ?key=wear|eat|do，
+       render.js 去 data/cards.js 里取对应的那一张填进来。 -->
   <header>
     <p><a href="index.html" data-back>← 返回今日</a></p>
-    <h1>今天适合穿什么 · 依据</h1>
+    <h1 id="card-title">今天适合穿什么 · 依据</h1>
   </header>
 
   <main>
 
     <section aria-labelledby="basis-title">
       <h2 id="basis-title">这条建议怎么来的</h2>
-      <p>现在外面 12 度、湿度 87%、东北风 4 级，体感比温度还低两度左右。你在档案里填的是「比较怕冷、骑电动车上下学」，所以给的不是卫衣，是长袖加一件带帽子的外套。</p>
+      <p id="basis-text">现在外面 <strong>12 度</strong>、湿度 <strong>87%</strong>、东北风 4 级，体感比温度还低两度左右。你在档案里填的是「比较怕冷、骑电动车上下学」，所以给的不是卫衣，是长袖加一件带帽子的外套。</p>
     </section>
 
     <section aria-labelledby="source-title">
       <h2 id="source-title">出处</h2>
-      <ul>
+      <ul id="source-list">
         <li>《气象生活指数·穿衣指数》，中国气象局</li>
         <li>抓取日期：2026 年 11 月 25 日</li>
         <li>来源域名：cma.gov.cn</li>
       </ul>
+      <!-- 查不到可靠来源时，把上面那张 ul 藏起来、显示这一句 -->
+      <p id="source-empty" hidden>暂时没找到可靠依据。与其硬凑一个说法，不如先空着。</p>
     </section>
 
     <section aria-labelledby="other-title">
       <h2 id="other-title">也可能是别的原因</h2>
-      <p>如果你今天格外觉得冷，也可能只是没吃早饭、或者昨晚没睡够，不一定全是天气。这一条只是可能性，不是结论。</p>
+      <p id="other-text">如果你今天格外觉得冷，也可能只是没吃早饭、或者昨晚没睡够，不一定全是天气。这一条只是可能性，不是结论。</p>
     </section>
 
+    <!-- 投票：点下去会写进 localStorage，aria-pressed 标出「你点了哪个」，再点一次取消 -->
     <section aria-labelledby="vote-title">
       <h2 id="vote-title">这张卡说得对吗</h2>
-      <p>
-        <button type="button">说得对</button>
-        <button type="button">说错了</button>
+      <p class="vote-row">
+        <button type="button" data-value="right">说得对</button>
+        <button type="button" data-value="wrong">说错了</button>
       </p>
+      <p class="vote-tip" hidden></p>
       <p><a href="index.html">回去看另外两条建议 →</a></p>
     </section>
 
@@ -54,7 +60,9 @@
     <p>2026 淳阳项目组前端第一轮 · 今日宜</p>
   </footer>
 
+  <script src="data/cards.js" defer></script>
   <script src="js/nav.js" defer></script>
+  <script src="js/render.js" defer></script>
 
 </body>
 </html>

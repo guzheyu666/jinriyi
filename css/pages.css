@@ -1,67 +1,191 @@
 /* pages.css —— 只放「某一页跟别页不一样」的样式
    选择器用了 section 上的 aria-labelledby，等于给区块起了个名字，不改 HTML 也能精准选中。 */
 
-/* ---------- 首页：天气概况（一块「今日卡」） ---------- */
+/* ---------- 空状态 ---------- */
 
+/* 哪块内容没数据就放一块虚线框：页面不白着，也告诉用户是「确实没有」还是「没取到」 */
+.empty-box {
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  padding: var(--sp-4);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  color: var(--ink-2);
+  font-size: var(--fs-s);
+  text-align: center;
+}
+
+.empty-box a { font-weight: 600; }
+
+/* ---------- 首页：天气主卡 ---------- */
+
+/* 全页唯一一块重色：底色跟着天气走，白字压在上面。
+   其余卡片都是浅纸面——这样一眼就分得出主次，不会变成六张一样白的卡片。 */
 section[aria-labelledby="weather-title"] {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(168deg, #f6f8f5 0%, #e4ebe7 100%);
-  border: 1px solid #d3dcd6;
-  border-radius: 16px;
-  padding: var(--sp-4);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-5) var(--sp-4) var(--sp-4);
+  color: #fff;
+  background: linear-gradient(150deg, #718583 0%, #51635f 55%, #3b4a47 100%);
+  box-shadow: 0 22px 44px -28px rgba(31, 42, 40, 0.8);
 }
 
-/* 右上角一团很淡的暖光：纯装饰，不承载信息，所以不放进 HTML */
+/* 天气不一样，天光不一样。render.js 按今天的天气把 data-sky 改成 sunny / cloudy / overcast / rain / snow */
+section[aria-labelledby="weather-title"][data-sky="sunny"] {
+  background: linear-gradient(150deg, #eaa845 0%, #d9772f 52%, #a94c1c 100%);
+}
+
+section[aria-labelledby="weather-title"][data-sky="cloudy"] {
+  background: linear-gradient(150deg, #83a0b4 0%, #5a7d94 52%, #40606f 100%);
+}
+
+section[aria-labelledby="weather-title"][data-sky="rain"] {
+  background: linear-gradient(150deg, #5b7f95 0%, #37596e 52%, #233c4a 100%);
+}
+
+section[aria-labelledby="weather-title"][data-sky="snow"] {
+  background: linear-gradient(150deg, #8fa3b8 0%, #68829b 52%, #4a6178 100%);
+}
+
+/* 右上角一团天光：晴天像太阳，阴天像云后透出来的亮。纯装饰，不放进 HTML */
 section[aria-labelledby="weather-title"]::after {
   content: "";
   position: absolute;
-  inset-block-start: -52px;
-  inset-inline-end: -34px;
-  width: 160px;
-  height: 160px;
+  inset-block-start: -80px;
+  inset-inline-end: -60px;
+  width: 240px;
+  height: 240px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(196, 118, 28, 0.3) 0%, rgba(196, 118, 28, 0) 70%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 66%);
   pointer-events: none;
 }
 
 section[aria-labelledby="weather-title"] h2 {
+  position: relative;
+  font-family: var(--font-sans);
   font-size: var(--fs-lead);
-  margin-block-end: var(--sp-3);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  margin-block-end: var(--sp-4);
 }
 
 section[aria-labelledby="weather-title"] dl {
+  position: relative;
   display: grid;
-  /* 两边的标签列定死宽度，四列才对得齐 */
-  grid-template-columns: 3.4em 1fr 3.4em 1fr;
+  /* 标签列按最长的那个标签自动定宽（现在是「特殊天气」四个字），值列均分剩下的宽度 */
+  grid-template-columns: max-content 1fr max-content 1fr;
   column-gap: var(--sp-4);
-  row-gap: var(--sp-3);
+  row-gap: var(--sp-4);
 }
 
 section[aria-labelledby="weather-title"] dt {
-  color: var(--ink-2);
-  font-size: var(--fs-s);
-  align-self: center;
+  color: rgba(255, 255, 255, 0.58);
+  font-size: var(--fs-xs);
+  align-self: end;               /* 标签贴底，跟旁边的值对齐 */
+  padding-block-end: 3px;
 }
 
 section[aria-labelledby="weather-title"] dd {
   margin: 0;
+  font-size: var(--fs-base);
   font-variant-numeric: tabular-nums;
 }
 
-/* 温度是这条带子里最重要的一个数，单独放大（render.js 会给它挂 temp 类） */
+/* 温度：标签单独占一行放在数字上面，数字横跨整卡、字号最大 */
+section[aria-labelledby="weather-title"] dt.temp-label {
+  grid-column: 1 / -1;
+  align-self: start;
+  padding-block-end: 0;
+}
+
 section[aria-labelledby="weather-title"] dd.temp {
+  grid-column: 1 / -1;
   font-size: var(--fs-temp);
+  font-weight: 200;
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+}
+
+/* 独占一行的项（特殊天气）：标签回到第一列，值从第二列铺到最右 */
+section[aria-labelledby="weather-title"] dt.wide {
+  grid-column: 1;
+}
+
+section[aria-labelledby="weather-title"] dd.wide {
+  grid-column: 2 / -1;
+}
+
+/* 特殊天气不是「无」的时候用亮暖色标一下，深色底上才跳得出来 */
+section[aria-labelledby="weather-title"] dd.warn {
+  color: #ffd39a;
   font-weight: 600;
-  line-height: 1.2;
+}
+
+/* 值后面那句小注（湿度是偏干还是偏湿、城市是哪个省）：小一号、淡一点，不抢数字 */
+section[aria-labelledby="weather-title"] dd small {
+  margin-inline-start: 5px;
+  font-size: var(--fs-xs);
+  color: rgba(255, 255, 255, 0.62);
+}
+
+/* 天气卡底部一行小字：数据更新时间和来源 */
+.weather-meta {
+  position: relative;
+  margin-block-start: var(--sp-4);
+  font-size: var(--fs-xs);
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* ---------- 首页：接下来几小时 ---------- */
+
+/* 一条横向的小时预报：一格一小时，放不下就左右滑（手机上很自然） */
+.sky-hours {
+  position: relative;
+  display: flex;
+  gap: var(--sp-3);
+  margin-block-start: var(--sp-4);
+  padding-block-start: var(--sp-4);
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  /* 右边留一道淡出，告诉用户「还能往右滑」 */
+  -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+}
+
+.sky-hours::-webkit-scrollbar { display: none; }
+
+.sky-hours[hidden] { display: none; }
+
+.sky-hour {
+  flex: 0 0 auto;
+  width: 66px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+  scroll-snap-align: start;
+}
+
+.sky-hour-time {
+  font-size: var(--fs-xs);
+  color: rgba(255, 255, 255, 0.6);
   font-variant-numeric: tabular-nums;
 }
 
-/* 天气卡底部一行小字：数据更新时间和模拟标注 */
-.weather-meta {
-  margin-block-start: var(--sp-3);
-  font-size: var(--fs-xs);
-  color: var(--ink-2);
+.sky-hour-temp {
+  font-size: var(--fs-lead);
+  font-weight: 300;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 降水概率：深底上用浅蓝，和其它白字分开 */
+.sky-hour-rain {
+  font-size: 11px;
+  color: #bfe4f5;
 }
 
 /* ---------- 首页：三条建议（各一张纸白卡） ---------- */
@@ -77,28 +201,52 @@ section[aria-labelledby="advice-title"] h2 {
   font-size: var(--fs-s);
   color: var(--ink-2);
   font-weight: 600;
+  letter-spacing: 0.06em;
 }
 
+/* 建议卡：半透明的玻璃白 —— 底下的青绿会透一点上来，卡片才不是一块死白。
+   圆角大、不要描边，靠一层很淡的阴影浮起来 */
 section[aria-labelledby="advice-title"] article {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: var(--sp-4);
+  background: var(--card-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 0;
+  border-radius: 18px;
+  padding: var(--sp-5) var(--sp-4) var(--sp-4);
   margin-block-start: var(--sp-3);
+  box-shadow: var(--shadow-card);
 }
 
 section[aria-labelledby="advice-title"] article h3 {
+  font-size: var(--fs-h3);
   margin-block-end: var(--sp-2);
 }
 
+/* 标题前面那个「穿 / 吃 / 做」的小方块：三张卡靠它一眼区分 */
+.advice-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-inline-end: var(--sp-2);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  color: #8a5a14;
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  vertical-align: 2px;
+}
+
 section[aria-labelledby="advice-title"] article p {
-  font-size: 16px;
+  font-size: var(--fs-base);
 }
 
 /* 「为什么这么说」那行字号收小，别抢结论 */
 section[aria-labelledby="advice-title"] article p:nth-of-type(2) {
   font-size: var(--fs-s);
-  margin-block: var(--sp-2) var(--sp-3);
+  margin-block: var(--sp-3) var(--sp-4);
 }
 
 /* 一排按钮：照做了 / 没照做 */
@@ -110,12 +258,87 @@ section[aria-labelledby="advice-title"] article p:last-child {
 
 section[aria-labelledby="advice-title"] article button {
   font-size: var(--fs-s);
-  padding-inline: var(--sp-4);
+  font-weight: 600;
+  padding-inline: var(--sp-5);
+  border-radius: 999px;
+}
+
+/* 「照做了」是主按钮——整张卡唯一的实心块，点了才有反馈，所以要显眼 */
+section[aria-labelledby="advice-title"] article button[data-value="done"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+
+/* 「没照做」是次按钮，留个白边就够了 */
+section[aria-labelledby="advice-title"] article button[data-value="skip"] {
+  background: transparent;
+  color: var(--ink-2);
+}
+
+/* 按下之后必须看得出变化：主按钮本来是深色，选中等于是把它点亮成重点色 */
+section[aria-labelledby="advice-title"] article button[data-value="done"][aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+section[aria-labelledby="advice-title"] article button[data-value="skip"][aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+
+/* 选中的那个按钮后面挂一个对勾，不用 JS 改文字 */
+section[aria-labelledby="advice-title"] article button[aria-pressed="true"]::after {
+  content: " ✓";
 }
 
 /* ---------- 知识卡（二级页） ---------- */
 
-main > header + main { margin: 0; }
+/* 这一页的结构和首页一样：一块主角卡（淡黄便签）+ 几张玻璃白卡，不再用横线分隔 */
+section[aria-labelledby="basis-title"] {
+  background: color-mix(in srgb, var(--accent-soft) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 0;
+  border-radius: 18px;
+  padding: var(--sp-4);
+  box-shadow: var(--shadow-card);
+}
+
+section[aria-labelledby="basis-title"] strong { color: #7a5310; }
+
+/* 出处 / 也可能是别的原因 / 投票：三张玻璃白卡 */
+section[aria-labelledby="source-title"],
+section[aria-labelledby="other-title"],
+section[aria-labelledby="vote-title"] {
+  background: var(--card-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 0;
+  border-radius: 18px;
+  padding: var(--sp-4);
+  margin-block-start: var(--sp-3);
+  box-shadow: var(--shadow-card);
+}
+
+/* 卡片自己已经把内容分开了，横线分隔全部撤掉 */
+section[aria-labelledby="source-title"],
+section[aria-labelledby="other-title"],
+section[aria-labelledby="vote-title"] {
+  border-top: 0;
+  padding-block-start: var(--sp-4);
+}
+
+section[aria-labelledby="source-title"] h2,
+section[aria-labelledby="other-title"] h2,
+section[aria-labelledby="vote-title"] h2 {
+  font-size: var(--fs-s);
+  color: var(--ink-2);
+  letter-spacing: 0.06em;
+  margin-block-end: var(--sp-2);
+}
 
 section[aria-labelledby="source-title"] ul li {
   font-size: var(--fs-s);
@@ -124,38 +347,83 @@ section[aria-labelledby="source-title"] ul li {
   border-bottom: 1px dashed var(--line);
 }
 
+section[aria-labelledby="source-title"] ul li:last-child { border-bottom: 0; }
+
+/* 查不到来源时那句「暂时没找到可靠依据」：做成一块灰条，看得出是故意的，不是漏了 */
+#source-empty {
+  font-size: var(--fs-s);
+  color: var(--ink-2);
+  background: color-mix(in srgb, var(--line) 28%, transparent);
+  border-left: 3px solid var(--line);
+  border-radius: 8px;
+  padding: var(--sp-3);
+}
+
 section[aria-labelledby="vote-title"] p:last-child {
   font-size: var(--fs-s);
+}
+
+/* 两个投票按钮并排；选中态复用全局的 aria-pressed 深色样式 */
+section[aria-labelledby="vote-title"] .vote-row {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+section[aria-labelledby="vote-title"] .vote-row button {
+  font-size: var(--fs-s);
+  font-weight: 600;
+  border-radius: 999px;
+  padding-inline: var(--sp-5);
+}
+
+/* 投票后 JS 填上的一句回执 */
+.vote-tip {
+  font-size: var(--fs-s);
+  color: var(--accent);
 }
 
 /* ---------- 打卡 / 档案 / 设置：表单 ---------- */
 
 /* 表单整体也是「一块面」：打卡、档案、设置三页共用 */
 form {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: var(--sp-4);
+  background: var(--card-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 0;
+  border-radius: 18px;
+  padding: var(--sp-5) var(--sp-4);
+  box-shadow: var(--shadow-card);
 }
 
 form fieldset {
   border: 0;
-  border-top: 1px solid var(--line);
-  padding-block: var(--sp-4) 0;
-  margin-block-start: var(--sp-4);
+  padding-block: 0;
+  margin-block-start: var(--sp-5);
 }
 
-/* 第一组紧贴卡片上沿，不要再画一条线 */
+/* 第一组紧贴卡片上沿 */
 form fieldset:first-of-type {
-  border-top: 0;
-  padding-block-start: 0;
   margin-block-start: 0;
 }
 
+/* 每组问题的标题：比正文略重，前面一小段重点色短线做「这一组」的记号 */
 form legend {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: var(--fs-base);
-  padding-inline-end: var(--sp-2);
+  font-weight: 600;
+  padding: 0;
+  margin-block-end: var(--sp-2);
+}
+
+form legend::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  margin-inline-end: var(--sp-2);
+  vertical-align: middle;
+  border-radius: 3px;
+  background: var(--accent);
 }
 
 /* 每个选项做成一行，点文字也能选中；高度 44px 是手机上手指的舒适下限 */
@@ -188,11 +456,26 @@ form fieldset p small {
   margin-block-start: var(--sp-2);
 }
 
+/* 表单最后那一行：主按钮占满整行，旁边的次要链接落到下面居中 */
 form > p:last-child {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-4);
+  gap: var(--sp-3);
   margin-block-start: var(--sp-5);
+}
+
+form > p:last-child button[type="submit"] {
+  flex: 1 0 100%;
+  min-height: 48px;
+  border-radius: var(--radius);
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+form > p:last-child a {
+  margin-inline: auto;
+  font-size: var(--fs-s);
 }
 
 /* 打卡提交后那句「记下了…」，由 JS 插在表单最后 */
@@ -202,15 +485,117 @@ form > p:last-child {
   margin-block-start: var(--sp-3);
 }
 
+/* ---------- 选项胶囊（chips）：单选/多选的新样子 ----------
+   小圆点在大拇指上太难点，改成整块胶囊：点字 = 选中，选中整块变深色。
+   input 只是被「视觉隐藏」，还在页面里：Tab 键照样能走到，读屏也读得到。 */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-block: 0 var(--sp-2);
+}
+
+label.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--sp-1) var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  cursor: pointer;
+  user-select: none;
+}
+
+label.chip:hover { border-color: var(--ink-2); }
+
+/* 藏起来的 input 铺满整个胶囊：点哪都是点它 */
+label.chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* 键盘走到这个选项时，给文字描一圈焦点框 */
+label.chip input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 选中：不动底色，只把边框换成重点色、再加一层很淡的暖底。
+   字始终是深色——选没选中都读得清，这一条比「选中要醒目」更重要。
+   :has() 是「看这个标签里有没有选中的 input」的写法，新版 Chrome / Safari / Firefox 都认。 */
+label.chip:has(input:checked) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);                       /* 视觉上边框变成 2px */
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+
+label.chip:has(input:checked) span {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* 老浏览器不认 :has() 时的兜底：至少让文字加粗、变色，看得出哪个被选中。
+   必须用 @supports 包起来——它和上面那条 :has() 权重一样，直接写在外面会把上面覆盖掉。 */
+@supports not selector(:has(*)) {
+  label.chip input:checked + span {
+    font-weight: 600;
+    color: var(--accent);
+  }
+}
+
+/* 备注字数提示，靠右 */
+form p.counter {
+  margin-block: var(--sp-1) 0;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+  text-align: end;
+}
+
 /* ---------- 我的记录：日历表 + 发现 ---------- */
 
-/* 日历也是一块「面」：和首页的建议卡同一套圆角、描边，页面才不散 */
+/* 日历也是一块「面」：和首页的建议卡同一套玻璃白、圆角、阴影，页面才不散 */
 section[aria-labelledby="calendar-title"] {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  background: var(--card-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 0;
+  border-radius: 18px;
   padding: var(--sp-4);
+  box-shadow: var(--shadow-card);
 }
+
+/* 日历顶端一行：上个月 / 月份 / 下个月。两边按钮，中间月份居中 */
+.calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-block-end: var(--sp-2);
+}
+
+.calendar-head h2 {
+  margin: 0;
+  font-size: var(--fs-h3);
+  font-variant-numeric: tabular-nums;   /* 数字等宽，「12 月」换成「1 月」时标题不跳 */
+}
+
+.calendar-head button {
+  min-height: 36px;
+  padding: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-s);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.calendar-head button:hover { color: var(--ink); }
 
 table {
   width: 100%;
@@ -266,11 +651,104 @@ td i {
 }
 
 section[aria-labelledby="findings-title"] article h3 {
-  font-size: var(--fs-base);
+  font-size: var(--fs-h3);
   margin-block-end: var(--sp-1);
 }
 
 section[aria-labelledby="findings-title"] article p {
   font-size: var(--fs-s);
   margin-block: 0;
+}
+
+/* 今天那一格：描一圈重点色，一眼找到自己在哪 */
+td[data-today] a {
+  font-weight: 700;
+  color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+  border-radius: 10px;
+}
+
+/* 心情小字按高低上色：低偏冷、一般灰、高偏暖，扫一眼就能看出趋势 */
+td[data-mood="1"] i,
+td[data-mood="2"] i { color: #4d6a8c; }
+
+td[data-mood="3"] i { color: var(--ink-2); }
+
+td[data-mood="4"] i,
+td[data-mood="5"] i { color: var(--accent); }
+
+/* ---------- 我的记录：点开某一天的简报 ---------- */
+
+/* 和日历同一套纸面，紧贴在日历下面 */
+#day-brief {
+  background: var(--card-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 0;
+  border-radius: 18px;
+  padding: var(--sp-4);
+  margin-block-start: var(--sp-3);
+  box-shadow: var(--shadow-card);
+}
+
+/* hidden 属性默认就是 display:none，这里再写一遍防止被别的 display 规则盖掉 */
+#day-brief[hidden] { display: none; }
+
+#day-brief h2 {
+  font-size: var(--fs-h3);
+  margin-block-end: var(--sp-3);
+}
+
+#day-brief dl {
+  display: grid;
+  grid-template-columns: 3.4em 1fr;
+  column-gap: var(--sp-4);
+  row-gap: var(--sp-2);
+}
+
+#day-brief dt {
+  color: var(--ink-2);
+  font-size: var(--fs-s);
+  align-self: center;
+}
+
+#day-brief dd { margin: 0; }
+
+#day-brief-note {
+  margin-block-start: var(--sp-3);
+  font-size: var(--fs-s);
+  color: var(--ink-2);
+}
+
+/* 被点开的那一格：整格加一层暖色，看得出「现在看的是这一天」 */
+td[data-selected] {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+
+td[data-selected] a {
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* 「发现」每条也做成卡片，和首页的建议卡同一套纸面 */
+section[aria-labelledby="findings-title"] {
+  border-top: 0;                      /* 日历本身已经是卡，不用再画一条分隔线 */
+  padding-block-start: 0;
+}
+
+section[aria-labelledby="findings-title"] h2 {
+  font-size: var(--fs-s);
+  color: var(--ink-2);
+  letter-spacing: 0.06em;
+}
+
+section[aria-labelledby="findings-title"] article {
+  background: var(--card-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 0;
+  border-radius: 18px;
+  padding: var(--sp-4);
+  box-shadow: var(--shadow-card);
+  margin-block-start: var(--sp-3);
 }

@@ -51,11 +51,12 @@ nav a {
   white-space: nowrap;
 }
 
-/* 当前页：这就是导航上的「你在哪」 */
+/* 当前页：不是加下划线，而是给这一项铺一个淡淡的底，像一个「被按住」的胶囊 */
 nav a[aria-current="page"] {
   color: var(--ink);
   font-weight: 600;
-  box-shadow: inset 0 -2px 0 var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-radius: 999px;
 }
 
 nav a[aria-current="page"] .ico { stroke: var(--accent); }
@@ -79,12 +80,43 @@ main {
 /* 底部导航是浮在页面上的，给整个页面留出它的高度，页脚才不会被压在下面 */
 body {
   padding-block-end: calc(var(--sp-6) + 64px);
-  /* 背景：顶部一层「天光」，往下沉成纸灰，不是一块死板的纯色 */
-  background:
-    radial-gradient(130% 55% at 50% -12%, #f4f6f2 0%, rgba(244, 246, 242, 0) 62%),
-    linear-gradient(180deg, #e1e7e4 0%, var(--bg) 42%, #dee4e1 100%);
+}
+
+/* 大背景：分三层叠出来，不是一块死板的纯色。
+   1) 右上角一团暖光，像早上七点的太阳压在纸后面；
+   2) 左下角一层冷影，把纸压住，不让它往上飘；
+   3) 主体是从暖白到青灰的天光，越往下越沉。
+   三层都固定在视口上，所以滚动的时候背景不动，只有内容在走。 */
+html {
+  background-color: var(--bg);
+  background-image:
+    /* 1) 四周压一圈很淡的暗角，让中间的纸面浮起来 */
+    radial-gradient(130% 100% at 50% 38%, transparent 50%, var(--vignette) 100%),
+    /* 2) 右上角一团暖光：早上七点的太阳压在纸后面 */
+    radial-gradient(108% 64% at 92% -8%, var(--glow) 0%, transparent 62%),
+    /* 3) 左上一点白雾，把暖光往左带一截 */
+    radial-gradient(70% 44% at 2% 0%, var(--haze) 0%, transparent 62%),
+    /* 4) 左下角的冷影，把纸压住、不让它往上飘 */
+    radial-gradient(96% 64% at 6% 110%, var(--shade) 0%, transparent 70%),
+    /* 5) 主体天光：上暖白，一路沉到青灰 */
+    linear-gradient(170deg, var(--bg-top) 0%, var(--bg-mid) 28%, var(--bg-mid) 52%, var(--bg-low) 78%, var(--bg-bottom) 100%);
   background-attachment: fixed;
   background-repeat: no-repeat;
+  min-height: 100%;
+}
+
+/* 纸纹：一层很淡的颗粒，铺在内容下面。
+   用 SVG 的 feTurbulence 现生成，不用额外图片文件；先转成灰度再压到很低的透明度，
+   所以它只是让「纸面」有点手感，不会影响看字。pointer-events: none 让它不挡点击。 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.55;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.32'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
 }
 
 /* 内容块之间用细线分隔，不堆卡片阴影 */
@@ -130,11 +162,9 @@ footer p { margin-block: var(--sp-1); }
 
   main {
     max-width: 560px;
-    padding: var(--sp-6);
+    /* 宽屏上不再套一层白纸：卡片自己浮在天光背景上，跟手机上是一个观感 */
+    padding: var(--sp-4) var(--sp-4) var(--sp-6);
     margin-block: var(--sp-4) var(--sp-5);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 18px;
   }
 
   nav {
@@ -154,4 +184,71 @@ footer p { margin-block: var(--sp-1); }
   nav a { padding-inline: var(--sp-3); }
 
   main { padding-bottom: var(--sp-6); }
+}
+
+/* ---------- 动效 ---------- */
+
+/* 全站只用一套入场：内容从下往上淡入，一块比一块晚一点点。
+   不做「每张卡飘一下」那种散装动效，一处编排就够。
+   系统里开了「减少动态效果」的人，直接看到最终状态。 */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  header h1 { animation: fade-up 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+  header p { animation: fade-up 0.45s 0.05s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+  nav { animation: fade-up 0.5s 0.08s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+
+  main > * { animation: fade-up 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+  main > *:nth-child(1) { animation-delay: 0.12s; }
+  main > *:nth-child(2) { animation-delay: 0.18s; }
+  main > *:nth-child(3) { animation-delay: 0.24s; }
+  main > *:nth-child(4) { animation-delay: 0.3s; }
+  main > *:nth-child(5) { animation-delay: 0.36s; }
+  main > *:nth-child(n + 6) { animation-delay: 0.42s; }
+
+  /* 点开某一天的简报时，让它自己淡进来 */
+  #day-brief:not([hidden]) { animation: fade-up 0.32s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+
+  /* 背景里那团暖光很慢地「呼吸」，页面不至于死板；14 秒一个来回，几乎察觉不到在动 */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: -10% -20% auto -20%;
+    height: 70vh;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(50% 50% at 70% 15%, rgba(244, 196, 126, 0.26) 0%, rgba(244, 196, 126, 0) 70%);
+    animation: breathe 14s ease-in-out infinite alternate;
+  }
+
+  @keyframes breathe {
+    from { opacity: 0.5; transform: translateY(0); }
+    to { opacity: 1; transform: translateY(3vh); }
+  }
+}
+
+/* 按钮、胶囊、卡片：鼠标移上去和按下去要有回应，但要快、要轻 */
+button,
+nav a,
+label.chip,
+td a {
+  transition: color 0.18s, background-color 0.18s, border-color 0.18s, box-shadow 0.18s, transform 0.12s;
+}
+
+button:active { transform: scale(0.97); }
+
+@media (hover: hover) {
+  section[aria-labelledby="advice-title"] article {
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+  }
+
+  section[aria-labelledby="advice-title"] article:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 4px rgba(31, 42, 40, 0.05), 0 22px 36px -22px rgba(31, 42, 40, 0.55);
+  }
+
+  label.chip:hover { transform: translateY(-1px); }
 }

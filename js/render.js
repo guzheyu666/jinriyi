@@ -10,6 +10,11 @@
   var PROFILE_KEY = 'jryi.profile';
   var SETTINGS_KEY = 'jryi.settings';
   var MOOD = { 1: '很糟', 2: '不太好', 3: '一般', 4: '还不错', 5: '很好' };
+  // 打卡页那些值 → 给人看的说法。简报里要把 head 翻译回「头沉、犯困」
+  var BODY = { head: '头沉、犯困', stomach: '肠胃不舒服', skin: '出油或皮肤发紧', sleep: '没睡好' };
+  var WEEK = ['日', '一', '二', '三', '四', '五', '六'];   // getDay() 的 0~6 对上星期几
+  // 三条建议各配一个字做标签：穿 / 吃 / 做，扫一眼就知道是哪一类
+  var ADVICE_TAG = { wear: '穿', eat: '吃', do: '做' };
   var page = document.body.dataset.page;   // 靠 body 上的 data-page 判断现在在哪一页
 
   /* ---------- 几个小工具 ---------- */
@@ -61,57 +66,178 @@
     return tip;
   }
 
+  // 空状态：一块虚线框 + 一句提示。哪块内容没数据就放一块，
+  // 页面不白着，也顺手告诉用户是「确实没有」还是「没取到」
+  function emptyBox(text) {
+    return make('p', text, 'empty-box');
+  }
+
   /* ---------- 首页：天气 + 三条建议（数据都在 data/ 里） ---------- */
 
   if (page === 'index') {
+    // 页头那个日期原来写死在 HTML 里（写着 12 月 3 日），打开就是旧的。这里改成跟着今天走
+    var dateEl = document.querySelector('header time');
+    if (dateEl) {
+      var today = new Date();
+      var mm = ('0' + (today.getMonth() + 1)).slice(-2);
+      var dd = ('0' + today.getDate()).slice(-2);
+      dateEl.setAttribute('datetime', today.getFullYear() + '-' + mm + '-' + dd);
+      dateEl.textContent = today.getFullYear() + ' 年 ' + (today.getMonth() + 1) + ' 月 ' + today.getDate() + ' 日 星期' + WEEK[today.getDay()];
+    }
+
     // 设置里存的城市/区县会顶掉天气假数据里的默认值
     var savedSettings = readJSON(SETTINGS_KEY);
 
     var weather = window.JRYI_WEATHER || { city: '杭州', condition: '阴天', items: [] };
     var city = savedSettings.city || weather.city;
 
-    // 区县三种情况：存过就用存的；没存过区但存过城市 → 不知道区，留空；完全没存过设置 → 用天气默认区
-    var district;
-    if ('district' in savedSettings) district = savedSettings.district;
-    else if (!savedSettings.city) district = weather.district;
-    else district = '';
+    // 天气 → 主卡底色。晴 / 多云 / 阴 / 雨 / 雪 各一套配色，具体颜色在 pages.css 里
+    function skyOf(condition) {
+      var t = condition || '';
+      if (t.indexOf('雪') >= 0) return 'snow';
+      if (t.indexOf('雨') >= 0) return 'rain';
+      if (t.indexOf('晴') >= 0) return 'sunny';
+      if (t.indexOf('云') >= 0) return 'cloudy';
+      return 'overcast';
+    }
 
-    var wTitle = document.getElementById('weather-title');
-    if (wTitle) wTitle.textContent = '今天' + city + (district ? '·' + district : '') + '是' + weather.condition;
+    // 天气卡整块由一个函数画：先用 data/weather.js 的模拟数据画一遍（秒开、不等网络），
+    // 接口回来以后拿真数据再画一遍。两遍走同一个函数，样式不会走样。
+    function paintWeather(w) {
+      var items = w.items || [];
+      var hasWeather = items.length > 0;
 
-    var wList = document.getElementById('weather-list');
-    if (wList && weather.items) {
-      for (var wi = 0; wi < weather.items.length; wi++) {
-        var wItem = weather.items[wi];
-        var value = wItem.value;
-        if (wItem.name === '城市') value = city;
-        if (wItem.name === '区域') {
-          if (!district) continue;      // 没有区县数据就不显示这一行
-          value = district;
+      // 卡片底色跟着天气走：这一页只有这一块是重色，颜色变了等于换了天
+      var card = document.querySelector('section[aria-labelledby="weather-title"]');
+      if (card) card.setAttribute('data-sky', skyOf(w.condition));
+
+      // 区县三种情况：设置里存过就用存的；没存过区但存过城市 → 不知道区，留空；
+      // 完全没存过设置 → 用这份天气数据自带的区
+      var district;
+      if ('district' in savedSettings) district = savedSettings.district;
+      else if (!savedSettings.city) district = w.district;
+      else district = '';
+
+      var wTitle = document.getElementById('weather-title');
+      if (wTitle) {
+        wTitle.textContent = hasWeather
+          ? '今天' + (w.city || city) + (district ? '·' + district : '') + '是' + w.condition
+          : '今天还没拿到天气';
+      }
+
+      var wList = document.getElementById('weather-list');
+      if (wList) {
+        wList.innerHTML = '';                 // 画第二遍之前先清掉第一遍的
+        for (var wi = 0; wi < items.length; wi++) {
+          var wItem = items[wi];
+          var value = wItem.value;
+          if (wItem.name === '城市') value = w.city || city;
+          if (wItem.name === '区域') {
+            if (!district) continue;          // 没有区县数据就不显示这一行
+            value = district;
+          }
+
+          // 一行铺满的项：标签回到第一列，值从第二列铺到最右。
+          // 没有区县时「城市」也铺满——否则少一格，后面几对会整体错位
+          var span = wItem.wide || (wItem.name === '城市' && !district);
+
+          var wDt = make('dt', wItem.name);
+          if (wItem.wide) wDt.className = 'wide';
+          if (wItem.name === '温度') wDt.className = 'temp-label';   // 这个标签要单独占一行
+          wList.appendChild(wDt);
+
+          // extra 是跟在值后面的小注，湿度就靠它显示成「59% 偏湿」
+          var wDd = make('dd', value);
+          if (wItem.extra) {
+            wDd.appendChild(document.createTextNode(' '));
+            wDd.appendChild(make('small', wItem.extra));   // 用 small 是为了让小注小一号、灰一点
+          }
+
+          var cls = [];
+          if (wItem.name === '温度') cls.push('temp');      // 温度单独放大
+          if (span) cls.push('wide');
+          // 特殊天气不是「无」的时候，单独用重点色标出来
+          if (wItem.name === '特殊天气' && value !== '无') cls.push('warn');
+          if (cls.length) wDd.className = cls.join(' ');
+
+          wList.appendChild(wDd);
         }
-        wList.appendChild(make('dt', wItem.name));
-        var wDd = make('dd', value);
-        if (wItem.name === '温度') wDd.className = 'temp';   // 温度单独放大
-        wList.appendChild(wDd);
+      }
+
+      // 接下来几小时：一格一个小时，横向排开、能左右滑
+      var hoursHost = document.getElementById('weather-hours');
+      if (hoursHost) {
+        var hours = w.hours || [];
+        hoursHost.innerHTML = '';
+        hoursHost.hidden = hours.length === 0;
+
+        for (var hi = 0; hi < hours.length; hi++) {
+          var cell = make('div', '', 'sky-hour');
+          cell.appendChild(make('span', hours[hi].time, 'sky-hour-time'));
+          cell.appendChild(make('span', hours[hi].temp + '°', 'sky-hour-temp'));
+          // 降水概率小于 20% 就不写，一堆「0%」比没有还乱
+          if (hours[hi].rain !== null && hours[hi].rain !== undefined && hours[hi].rain >= 20) {
+            cell.appendChild(make('span', '雨 ' + hours[hi].rain + '%', 'sky-hour-rain'));
+          }
+          hoursHost.appendChild(cell);
+        }
+      }
+
+      var wMeta = document.getElementById('weather-meta');
+      if (wMeta) {
+        if (!hasWeather) wMeta.textContent = '天气数据没取到，先看下面的建议和记录。';
+        else if (w.live) wMeta.textContent = '更新于 ' + (w.updatedAt || '—') + ' · Open-Meteo（' + (w.source || '默认模型') + '）';
+        else wMeta.textContent = '更新于 ' + (w.updatedAt || '—') + ' · 模拟数据';
       }
     }
 
-    var wMeta = document.getElementById('weather-meta');
-    if (wMeta) wMeta.textContent = '更新于 ' + (weather.updatedAt || '—') + ' · 模拟数据';
+    paintWeather(weather);
+
+    // 真数据：先按城市名查经纬度，再取当前天气。成了就用它重画一遍；
+    // 没成（断网、超时、城市名查不到）就保留刚才那遍模拟数据，只在底部那行说一声
+    if (window.JRYI_WEATHER_API) {
+      window.JRYI_WEATHER_API.load({ city: city, district: savedSettings.district })
+        .then(function (live) { paintWeather(live); })
+        .catch(function () {
+          var wMeta = document.getElementById('weather-meta');
+          if (wMeta) wMeta.textContent = '天气接口没连上，先用本地模拟数据。';
+        });
+    }
 
     var host = document.getElementById('advice-list');
     var advice = window.JRYI_ADVICE || [];
+    var savedProfile = readJSON(PROFILE_KEY);
+
+    // 档案 → 文案：先看 main 那一层（换整句），再看 tail 那一层（补半句）。
+    // 没填过的字段就当默认，所以不管档案是空的还是填了一半，都有话说。
+    function adviceText(item) {
+      var text = item.text;
+      if (item.main && savedProfile[item.main.field] && item.main.texts[savedProfile[item.main.field]]) {
+        text = item.main.texts[savedProfile[item.main.field]];
+      }
+      if (item.tail && savedProfile[item.tail.field] && item.tail.texts[savedProfile[item.tail.field]]) {
+        text += item.tail.texts[savedProfile[item.tail.field]];
+      }
+      return text;
+    }
+
     for (var ai = 0; ai < advice.length; ai++) {
       var one = advice[ai];
 
       var article = make('article');
       article.setAttribute('data-key', one.key);
-      article.appendChild(make('h3', one.title));
-      article.appendChild(make('p', one.text));
+
+      // 标题前面挂一个字（穿 / 吃 / 做）：三张卡一眼分得清是哪一类
+      var h3 = make('h3');
+      h3.appendChild(make('span', ADVICE_TAG[one.key] || '', 'advice-tag'));
+      h3.appendChild(document.createTextNode(one.title));
+      article.appendChild(h3);
+
+      article.appendChild(make('p', adviceText(one)));
 
       var why = make('p');
       var whyLink = make('a', '为什么这么说 →');
-      whyLink.href = 'card.html';
+      whyLink.href = 'card.html?key=' + one.key;   // 带上 key，知识卡才知道该显示哪一张
       why.appendChild(whyLink);
       article.appendChild(why);
 
@@ -127,6 +253,11 @@
       article.appendChild(row);
 
       host.appendChild(article);
+    }
+
+    // 一条建议都没有（data/advice.js 被清空或删掉）时，别留一片白
+    if (host && advice.length === 0) {
+      host.appendChild(emptyBox('今天的三条建议还没生成，等一会儿刷新看看。'));
     }
 
     // 「照做了 / 没照做」：接在渲染之后，才能找到刚画出来的按钮
@@ -164,6 +295,104 @@
     }
   }
 
+  /* ---------- 知识卡：先按地址上的 ?key= 换成对应的那张，再管「这张卡说得对吗」 ---------- */
+
+  if (page === 'card') {
+    var VOTE_KEY = 'jryi.vote';
+
+    // 地址上带的是 ?key=wear / eat / do，跟 data/advice.js 里的 key 对上。
+    // 没带（比如从「我的记录」点过来）或者写错了，就退回第一条「穿什么」。
+    var cardKey = 'wear';
+    var keyMatch = location.search.match(/[?&]key=([a-z]+)/);
+    if (keyMatch) cardKey = keyMatch[1];
+
+    var allCards = window.JRYI_CARDS || {};
+    var card = allCards[cardKey] || allCards.wear;
+
+    if (card) {
+      document.title = card.title + ' · 依据 · 今日宜';
+
+      var cardTitle = document.getElementById('card-title');
+      if (cardTitle) cardTitle.textContent = card.title + ' · 依据';
+
+      var basisText = document.getElementById('basis-text');
+      if (basisText) basisText.textContent = card.basis;
+
+      var otherText = document.getElementById('other-text');
+      if (otherText) otherText.textContent = card.other;
+
+      // 有来源就列三行（资料名、抓取日期、域名）；没有就换成「暂时没找到可靠依据」
+      var sourceList = document.getElementById('source-list');
+      var sourceEmpty = document.getElementById('source-empty');
+      if (card.source) {
+        if (sourceList) {
+          sourceList.innerHTML = '';
+          sourceList.appendChild(make('li', card.source.title));
+          sourceList.appendChild(make('li', '抓取日期：' + card.source.fetched));
+          sourceList.appendChild(make('li', '来源域名：' + card.source.domain));
+          sourceList.hidden = false;
+        }
+        if (sourceEmpty) sourceEmpty.hidden = true;
+      } else {
+        if (sourceList) sourceList.hidden = true;
+        if (sourceEmpty) sourceEmpty.hidden = false;
+      }
+    } else {
+      // data/cards.js 整个没加载上：别显示一张空白卡片，直接说这张还没写
+      document.title = '这张卡还没写 · 今日宜';
+      var noCardTitle = document.getElementById('card-title');
+      if (noCardTitle) noCardTitle.textContent = '这张卡还没写';
+      var noBasis = document.getElementById('basis-text');
+      if (noBasis) noBasis.textContent = '这条建议的说明还没整理出来，先回去看别的建议。';
+      var noList = document.getElementById('source-list');
+      if (noList) noList.hidden = true;
+      var noEmpty = document.getElementById('source-empty');
+      if (noEmpty) {
+        noEmpty.hidden = false;
+        noEmpty.textContent = '暂时没找到可靠依据。';
+      }
+      var noOther = document.getElementById('other-text');
+      if (noOther) {
+        noOther.textContent = '';
+        noOther.parentNode.hidden = true;   // 整节「也可能是别的原因」一起收起来，别留个空标题
+      }
+    }
+
+    var voteBox = document.querySelector('section[aria-labelledby="vote-title"]');
+
+    if (voteBox) {
+      var voteButtons = voteBox.querySelectorAll('button[data-value]');
+      var voteTip = voteBox.querySelector('.vote-tip');
+      var votes = readJSON(VOTE_KEY);
+      var myVote = votes[cardKey] || '';   // 每张卡记自己那一票
+
+      function paintVote() {
+        for (var b = 0; b < voteButtons.length; b++) {
+          var on = voteButtons[b].getAttribute('data-value') === myVote;
+          voteButtons[b].setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
+        if (voteTip) {
+          voteTip.hidden = !myVote;
+          if (myVote === 'right') voteTip.textContent = '记下了：这张卡说得对，谢谢你。';
+          else if (myVote === 'wrong') voteTip.textContent = '记下了：这张卡说错了。明天会按这个改说法。';
+        }
+      }
+
+      for (var v = 0; v < voteButtons.length; v++) {
+        voteButtons[v].addEventListener('click', function () {
+          var value = this.getAttribute('data-value');
+          myVote = myVote === value ? '' : value;   // 再点一次 = 取消
+          votes = readJSON(VOTE_KEY);
+          votes[cardKey] = myVote;
+          writeJSON(VOTE_KEY, votes);
+          paintVote();
+        });
+      }
+
+      paintVote();
+    }
+  }
+
   /* ---------- 打卡：提交后写进 localStorage，再去记录页 ---------- */
 
   if (page === 'checkin') {
@@ -197,6 +426,18 @@
         tip.textContent = '记下了，正在带你去我的记录…';
         setTimeout(function () { location.href = 'record.html'; }, 700);
       });
+
+      // 备注字数：maxlength 负责拦住超长，这里只实时显示还剩多少字
+      var noteBox = form.querySelector('textarea[name="note"]');
+      var counter = form.querySelector('p.counter');
+      if (noteBox && counter) {
+        var maxLen = Number(noteBox.getAttribute('maxlength')) || 200;
+        function updateCount() {
+          counter.textContent = '还能写 ' + (maxLen - noteBox.value.length) + ' 字';
+        }
+        noteBox.addEventListener('input', updateCount);
+        updateCount();
+      }
     }
   }
 
@@ -204,23 +445,31 @@
 
   if (page === 'record') {
     var stored = readJSON(KEY);
-    var data = Object.keys(stored).length ? stored : (window.JRYI_MOCK ? window.JRYI_MOCK.checkins : {});
+    var records = Object.keys(stored).length ? stored : (window.JRYI_MOCK ? window.JRYI_MOCK.checkins : {});
 
     var title = document.getElementById('calendar-title');
+    var caption = document.querySelector('table caption');
     var tbody = document.querySelector('table tbody');
     var now = new Date();
-    var year = now.getFullYear();
-    var month = now.getMonth();   // 0 = 一月
 
-    if (title) title.textContent = year + ' 年 ' + (month + 1) + ' 月';
+    // 现在看的是哪个月。翻月只改这两个数，再按新月份重画一遍表格
+    var view = { year: now.getFullYear(), month: now.getMonth() };   // month: 0 = 一月
 
-    if (tbody) {
+    function renderCalendar() {
+      var year = view.year;
+      var month = view.month;
+
+      if (title) title.textContent = year + ' 年 ' + (month + 1) + ' 月';
+      if (caption) caption.textContent = (month + 1) + ' 月的心情和身体记录，点某一天可以看那天的简报';
+      if (!tbody) return;
+
       tbody.innerHTML = '';
 
       var firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;  // 周一当第一列
       var daysInMonth = new Date(year, month + 1, 0).getDate();
       var cells = firstWeekday + daysInMonth;
       var day = 1;
+      var monthHasRecord = false;   // 这个月有没有记录，画完决定要不要显示空状态
 
       for (var row = 0; row < Math.ceil(cells / 7); row++) {
         var tr = make('tr');
@@ -232,33 +481,122 @@
           }
 
           var key = year + '-' + ('0' + (month + 1)).slice(-2) + '-' + ('0' + day).slice(-2);
-          var record = data[key];
+          var record = records[key];
           var td = make('td');
 
           if (record) {
+            monthHasRecord = true;
             var a = make('a', String(day));
-            a.href = '#' + key;               // 详情还没做，先跳到锚点
+            a.href = '#' + key;                 // 没有 JS 时至少能跳到那格
+            a.setAttribute('data-day', key);    // 点它的时候靠这个知道点的是哪一天
             a.appendChild(make('i', MOOD[record.mood] || ''));
             td.appendChild(a);
             td.setAttribute('data-mood', String(record.mood));
+          } else if (key === todayKey()) {
+            // 今天还没记：格子直接链到打卡页，点一下就去记
+            var go = make('a', String(day));
+            go.href = 'checkin.html';
+            td.appendChild(go);
           } else {
             td.textContent = String(day);
           }
+
+          // 今天的格子描一圈重点色，一眼找到自己在哪
+          if (key === todayKey()) td.setAttribute('data-today', '1');
 
           tr.appendChild(td);
           day++;
         }
         tbody.appendChild(tr);
       }
+
+      // 这个月一条记录都没有时，在表格下面补一句，别让人以为页面坏了
+      var emptyTip = document.getElementById('calendar-empty');
+      if (emptyTip) emptyTip.hidden = monthHasRecord;
     }
 
-    // 发现列表：有数据就从 mock 渲染，没有就保留页面上写死的两条
-    var findings = window.JRYI_MOCK && window.JRYI_MOCK.findings;
+    renderCalendar();
+
+    /* ---------- 某一天的简报：点日历上有记录的那天才出现 ---------- */
+
+    var brief = document.getElementById('day-brief');
+    var briefTitle = document.getElementById('day-brief-title');
+    var briefList = document.getElementById('day-brief-list');
+    var briefNote = document.getElementById('day-brief-note');
+
+    // 收起简报，顺手把格子上「选中」的记号擦掉
+    function hideBrief() {
+      if (brief) brief.hidden = true;
+      if (!tbody) return;
+      var marked = tbody.querySelectorAll('td[data-selected]');
+      for (var m = 0; m < marked.length; m++) marked[m].removeAttribute('data-selected');
+    }
+
+    function showDay(key) {
+      var record = records[key];
+      if (!record || !brief) return;
+
+      var parts = key.split('-');                            // '2026-12-03' → ['2026','12','03']
+      var year = Number(parts[0]);
+      var month = Number(parts[1]);
+      var day = Number(parts[2]);
+
+      briefTitle.textContent = year + ' 年 ' + month + ' 月 ' + day + ' 日 · 星期' + WEEK[new Date(year, month - 1, day).getDay()];
+
+      // 两行：心情、身体。身体可能勾了不止一项，翻译成中文再用顿号连起来
+      briefList.innerHTML = '';
+      briefList.appendChild(make('dt', '心情'));
+      briefList.appendChild(make('dd', MOOD[record.mood] || '没记'));
+
+      var bodyText = '没勾';
+      if (record.body && record.body.length) {
+        var words = [];
+        for (var b = 0; b < record.body.length; b++) words.push(BODY[record.body[b]] || record.body[b]);
+        bodyText = words.join('、');
+      }
+      briefList.appendChild(make('dt', '身体'));
+      briefList.appendChild(make('dd', bodyText));
+
+      briefNote.textContent = record.note ? '备注：' + record.note : '那天没写备注。';
+      brief.hidden = false;
+    }
+
+    // 事件委托：只在 tbody 上挂一个监听，就管得住所有日期。
+    // 格子是每次翻月重画的，一个个挂监听的话，翻一次月就得重挂一遍。
+    if (tbody) {
+      tbody.addEventListener('click', function (event) {
+        var link = event.target.closest('a[data-day]');
+        if (!link) return;
+        event.preventDefault();
+        hideBrief();
+        showDay(link.getAttribute('data-day'));
+        link.parentNode.setAttribute('data-selected', '1');   // parentNode 就是那一格 <td>
+      });
+    }
+
+    // 翻月。整年拆成「第几个月」来算，跨年才不会错：12 月的下一个月是明年 1 月
+    function moveMonth(delta) {
+      var total = view.year * 12 + view.month + delta;
+      view.year = Math.floor(total / 12);
+      view.month = ((total % 12) + 12) % 12;
+      hideBrief();   // 换了月份，之前点开的那天已经不在眼前了，简报收起来
+      renderCalendar();
+    }
+
+    var prevBtn = document.getElementById('prev-month');
+    var nextBtn = document.getElementById('next-month');
+    if (prevBtn) prevBtn.addEventListener('click', function () { moveMonth(-1); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { moveMonth(1); });
+
+    // 发现列表：有数据就一条条渲染；条件不够一条都没有时，写明「先不写出来」，
+    // 不能留页面里那两条写死的假发现，那等于编了一条结论
+    var findings = (window.JRYI_MOCK && window.JRYI_MOCK.findings) || [];
     var host2 = document.querySelector('section[aria-labelledby="findings-title"]');
-    if (findings && host2) {
+    if (host2) {
       var h2 = host2.querySelector('h2');
       host2.innerHTML = '';
       if (h2) host2.appendChild(h2);
+
       for (var f = 0; f < findings.length; f++) {
         var fArticle = make('article');
         fArticle.appendChild(make('h3', findings[f].title));
@@ -269,6 +607,10 @@
         link.appendChild(a2);
         fArticle.appendChild(link);
         host2.appendChild(fArticle);
+      }
+
+      if (!findings.length) {
+        host2.appendChild(emptyBox('这类反应还攒不够次数，先不写出来。记满几次再来看。'));
       }
     }
   }

@@ -30,25 +30,31 @@
 
     <p>睡前十秒，记一下今天。</p>
 
-    <!-- 表单：一组问题一个 fieldset，fieldset 的 legend 就是这组问题的标题 -->
+    <!-- 表单：一组问题一个 fieldset，fieldset 的 legend 就是这组问题的标题。
+         选项用了「胶囊」（.chip）：本质还是 radio/checkbox，只是样子换成整块可点的胶囊，
+         手机上好按；点字、点整块都能选中。 -->
     <form action="#" method="post">
 
       <fieldset>
         <legend>今天心情怎么样（选一个）</legend>
-        <p><label><input type="radio" name="mood" value="1"> 1 很糟</label></p>
-        <p><label><input type="radio" name="mood" value="2"> 2 不太好</label></p>
-        <p><label><input type="radio" name="mood" value="3"> 3 一般</label></p>
-        <p><label><input type="radio" name="mood" value="4"> 4 还不错</label></p>
-        <p><label><input type="radio" name="mood" value="5"> 5 很好</label></p>
+        <p class="chips">
+          <label class="chip"><input type="radio" name="mood" value="1"><span>1 很糟</span></label>
+          <label class="chip"><input type="radio" name="mood" value="2"><span>2 不太好</span></label>
+          <label class="chip"><input type="radio" name="mood" value="3"><span>3 一般</span></label>
+          <label class="chip"><input type="radio" name="mood" value="4"><span>4 还不错</span></label>
+          <label class="chip"><input type="radio" name="mood" value="5"><span>5 很好</span></label>
+        </p>
         <p><small>名字都叫 mood，所以一次只能选一个；名字不一样就能多选。</small></p>
       </fieldset>
 
       <fieldset>
         <legend>身体有没有不舒服（可以多选，没有就都不勾）</legend>
-        <p><label><input type="checkbox" name="body" value="head"> 头沉、犯困</label></p>
-        <p><label><input type="checkbox" name="body" value="stomach"> 肠胃不舒服</label></p>
-        <p><label><input type="checkbox" name="body" value="skin"> 出油或皮肤发紧</label></p>
-        <p><label><input type="checkbox" name="body" value="sleep"> 没睡好</label></p>
+        <p class="chips">
+          <label class="chip"><input type="checkbox" name="body" value="head"><span>头沉、犯困</span></label>
+          <label class="chip"><input type="checkbox" name="body" value="stomach"><span>肠胃不舒服</span></label>
+          <label class="chip"><input type="checkbox" name="body" value="skin"><span>出油或皮肤发紧</span></label>
+          <label class="chip"><input type="checkbox" name="body" value="sleep"><span>没睡好</span></label>
+        </p>
       </fieldset>
 
       <fieldset>
@@ -57,8 +63,10 @@
           <label for="note">备注</label>
         </p>
         <p>
-          <textarea id="note" name="note" rows="3" cols="30" placeholder="比如：下午开会开到头疼"></textarea>
+          <textarea id="note" name="note" rows="3" cols="30" maxlength="200" placeholder="比如：下午开会开到头疼"></textarea>
         </p>
+        <!-- 字数提示由 render.js 实时更新：maxlength 负责拦住超长，这里负责告诉用户还剩多少 -->
+        <p class="counter">还能写 200 字</p>
       </fieldset>
 
       <p>

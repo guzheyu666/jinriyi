@@ -46,18 +46,23 @@
         </p>
       </fieldset>
 
+      <!-- 下面三个「选一个」都换成胶囊样式（.chip），和打卡页一个手感 -->
       <fieldset>
         <legend>怎么上下学</legend>
-        <p><label><input type="radio" name="commute" value="walk" checked> 走路</label></p>
-        <p><label><input type="radio" name="commute" value="bike"> 骑车或电动车</label></p>
-        <p><label><input type="radio" name="commute" value="bus"> 公交地铁</label></p>
+        <p class="chips">
+          <label class="chip"><input type="radio" name="commute" value="walk" checked><span>走路</span></label>
+          <label class="chip"><input type="radio" name="commute" value="bike"><span>骑车或电动车</span></label>
+          <label class="chip"><input type="radio" name="commute" value="bus"><span>公交地铁</span></label>
+        </p>
       </fieldset>
 
       <fieldset>
         <legend>饮食与肠胃</legend>
-        <p><label><input type="radio" name="stomach" value="ok" checked> 吃什么都行</label></p>
-        <p><label><input type="radio" name="stomach" value="weak"> 肠胃弱，吃冷的或太油容易不舒服</label></p>
-        <p><label><input type="radio" name="stomach" value="spicy"> 能吃辣，无辣不欢</label></p>
+        <p class="chips">
+          <label class="chip"><input type="radio" name="stomach" value="ok" checked><span>吃什么都行</span></label>
+          <label class="chip"><input type="radio" name="stomach" value="weak"><span>肠胃弱，吃冷的或太油容易不舒服</span></label>
+          <label class="chip"><input type="radio" name="stomach" value="spicy"><span>能吃辣，无辣不欢</span></label>
+        </p>
       </fieldset>
 
       <fieldset>
@@ -76,9 +81,11 @@
 
       <fieldset>
         <legend>皮肤与易上火</legend>
-        <p><label><input type="radio" name="skin" value="oily" checked> 偏油，闷湿天更明显</label></p>
-        <p><label><input type="radio" name="skin" value="dry"> 偏干，换季容易起皮</label></p>
-        <p><label><input type="radio" name="skin" value="hot"> 容易上火，嘴边长东西</label></p>
+        <p class="chips">
+          <label class="chip"><input type="radio" name="skin" value="oily" checked><span>偏油，闷湿天更明显</span></label>
+          <label class="chip"><input type="radio" name="skin" value="dry"><span>偏干，换季容易起皮</span></label>
+          <label class="chip"><input type="radio" name="skin" value="hot"><span>容易上火，嘴边长东西</span></label>
+        </p>
       </fieldset>
 
       <p>
