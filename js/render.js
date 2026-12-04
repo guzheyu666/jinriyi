@@ -101,8 +101,43 @@
       return 'overcast';
     }
 
-    // 天气卡整块由一个函数画：先用 data/weather.js 的模拟数据画一遍（秒开、不等网络），
-    // 接口回来以后拿真数据再画一遍。两遍走同一个函数，样式不会走样。
+    // 上次拿到的真实天气存一份。下次进来先用它顶着，不用先画一个别的城市
+    var WEATHER_CACHE = 'jryi.weather.';
+    var cityForWeather = (savedSettings.city || '').trim() || weather.city || '杭州';
+
+    function readWeatherCache(name) {
+      try {
+        var box = JSON.parse(localStorage.getItem(WEATHER_CACHE + name));
+        if (!box || !box.data) return null;
+        box.data.stale = true;    // 这是上次的数据，底部那行要说明「正在刷新」
+        return box.data;
+      } catch (e) { return null; }
+    }
+
+    function saveWeatherCache(name, w) {
+      try {
+        localStorage.setItem(WEATHER_CACHE + name, JSON.stringify({ at: Date.now(), data: w }));
+      } catch (e) { /* 存不下就算了，不影响页面 */ }
+    }
+
+    // 加载骨架：知道你在哪个城市，但数据还没回来。
+    // 用模拟数据那几条的「标签」撑住版面，值全部写成「—」，所以不会闪出一组假数字，
+    // 也不会因为后面数据到了、卡片突然长高而跳一下。
+    function skeletonWeather(name, failed) {
+      var base = (window.JRYI_WEATHER && window.JRYI_WEATHER.items) || [];
+      var items = [];
+      for (var i = 0; i < base.length; i++) {
+        items.push({
+          name: base[i].name,
+          value: base[i].name === '城市' ? name : '—',
+          wide: base[i].wide
+        });
+      }
+      return { loading: true, failed: !!failed, city: name, condition: '', items: items, hours: [] };
+    }
+
+    // 天气卡整块由一个函数画：先画手上有的（缓存 / 骨架 / 模拟数据），接口回来再画一遍。
+    // 两遍走同一个函数，样式不会走样。
     function paintWeather(w) {
       var items = w.items || [];
       var hasWeather = items.length > 0;
@@ -120,9 +155,15 @@
 
       var wTitle = document.getElementById('weather-title');
       if (wTitle) {
-        wTitle.textContent = hasWeather
-          ? '今天' + (w.city || city) + (district ? '·' + district : '') + '是' + w.condition
-          : '今天还没拿到天气';
+        if (w.loading) {
+          wTitle.textContent = w.failed
+            ? (w.city + ' 的天气没取到')
+            : ('正在获取' + w.city + '的天气…');
+        } else {
+          wTitle.textContent = hasWeather
+            ? '今天' + (w.city || city) + (district ? '·' + district : '') + '是' + w.condition
+            : '今天还没拿到天气';
+        }
       }
 
       var wList = document.getElementById('weather-list');
@@ -185,22 +226,42 @@
 
       var wMeta = document.getElementById('weather-meta');
       if (wMeta) {
-        if (!hasWeather) wMeta.textContent = '天气数据没取到，先看下面的建议和记录。';
+        if (w.loading) wMeta.textContent = w.failed ? '检查一下网络，刷新页面重试。' : '正在连天气接口，几秒后自动更新。';
+        else if (!hasWeather) wMeta.textContent = '天气数据没取到，先看下面的建议和记录。';
+        else if (w.stale) wMeta.textContent = '更新于 ' + (w.updatedAt || '—') + ' · 上次拿到的数据，正在刷新';
         else if (w.live) wMeta.textContent = '更新于 ' + (w.updatedAt || '—') + ' · Open-Meteo（' + (w.source || '默认模型') + '）';
         else wMeta.textContent = '更新于 ' + (w.updatedAt || '—') + ' · 模拟数据';
       }
     }
 
-    paintWeather(weather);
+    // 首屏先画手上有的东西，顺序是：上次的真实天气 → 骨架（知道城市、还没有数据）→ 模拟数据。
+    // 只要设置里填了城市，就绝不先画 data/weather.js 里那个「杭州」，否则会先闪一个别的城市。
+    var cachedWeather = readWeatherCache(cityForWeather);
+    if (cachedWeather) {
+      paintWeather(cachedWeather);
+    } else if (savedSettings.city) {
+      paintWeather(skeletonWeather(cityForWeather));
+    } else {
+      paintWeather(weather);
+    }
 
-    // 真数据：先按城市名查经纬度，再取当前天气。成了就用它重画一遍；
-    // 没成（断网、超时、城市名查不到）就保留刚才那遍模拟数据，只在底部那行说一声
+    // 真数据：先按城市名查经纬度，再取当前天气。成了就用它重画一遍并存起来；
+    // 没成（断网、超时、城市名查不到）就保留刚才那遍，只在底部那行说一声
     if (window.JRYI_WEATHER_API) {
-      window.JRYI_WEATHER_API.load({ city: city, district: savedSettings.district })
-        .then(function (live) { paintWeather(live); })
+      window.JRYI_WEATHER_API.load({ city: cityForWeather, district: savedSettings.district })
+        .then(function (live) {
+          paintWeather(live);
+          saveWeatherCache(cityForWeather, live);
+        })
         .catch(function () {
+          if (!cachedWeather && savedSettings.city) {
+            paintWeather(skeletonWeather(cityForWeather, true));   // 没数据又没缓存：明说没取到，别拿模拟数据冒充
+            return;
+          }
           var wMeta = document.getElementById('weather-meta');
-          if (wMeta) wMeta.textContent = '天气接口没连上，先用本地模拟数据。';
+          if (wMeta) wMeta.textContent = cachedWeather
+            ? '天气接口没连上，显示的是上次拿到的数据。'
+            : '天气接口没连上，先用本地模拟数据。';
         });
     }
 
