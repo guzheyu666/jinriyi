@@ -16,38 +16,57 @@
 
 .empty-box a { font-weight: 600; }
 
-/* ---------- 首页：首次进入先问位置 ---------- */
+/* ---------- 弹窗：全屏遮罩 + 居中白卡（首次定位、首页改位置共用） ---------- */
 
-.first-visit {
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: var(--sp-4);
-  margin-block-end: var(--sp-3);
+  background: rgba(31, 42, 40, 0.45);
+}
+
+.modal-mask[hidden] { display: none; }
+
+.modal-card {
+  width: 100%;
+  max-width: 360px;
+  background: var(--surface);
   border-radius: 18px;
-  background: var(--accent-soft);
+  padding: var(--sp-5);
   box-shadow: var(--shadow-card);
 }
 
-.first-visit[hidden] { display: none; }
-
-.first-visit h2 {
+.modal-card h2 {
   font-size: var(--fs-h3);
-  color: #6f4510;
-  margin-block-end: var(--sp-1);
+  margin-block-end: var(--sp-2);
 }
 
-.first-visit p {
+.modal-card p {
   margin-block: 0 var(--sp-3);
   font-size: var(--fs-s);
-  color: #7a5310;
 }
 
-.first-visit .first-visit-actions {
+.modal-card label {
+  display: block;
+  margin-block-end: var(--sp-1);
+  font-size: var(--fs-s);
+  color: var(--ink-2);
+}
+
+.modal-card .modal-actions {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  margin: 0;
+  margin-block-start: var(--sp-4);
 }
 
-.first-visit button {
+/* 主按钮（用当前位置 / 保存）：深色实心胶囊 */
+.modal-card button.primary,
+.modal-card button[type="submit"] {
   background: var(--ink);
   color: var(--surface);
   border-color: var(--ink);
@@ -55,7 +74,38 @@
   font-size: var(--fs-s);
 }
 
-.first-visit a { font-size: var(--fs-s); }
+.modal-card a { font-size: var(--fs-s); }
+
+/* 首页天气卡上的「城市 / 区域」：值做成一个轻按钮，白色虚线 + 小「改」签 */
+dd .city-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+  padding: 2px 0;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+dd .city-edit small {
+  margin-inline-start: 0;
+}
+
+dd .city-edit::after {
+  content: '改';
+  font-size: var(--fs-xs);
+  color: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 6px;
+  padding: 0 5px;
+  line-height: 1.4;
+}
+
+dd .city-edit:hover::after { border-color: #fff; }
 
 /* ---------- 首页：到点提醒 ---------- */
 
@@ -701,8 +751,6 @@ form > p:last-child a {
 @media (prefers-color-scheme: dark) {  .advice-tag { color: #f2cf9a; }
 
   aside h2,
-  .first-visit h2,
-  .first-visit p,
   section[aria-labelledby="basis-title"] strong,
   .reminder p {
     color: #f0c98a;
@@ -713,15 +761,8 @@ form > p:last-child a {
     border-color: rgba(240, 201, 138, 0.4);
   }
 
-  .reminder,
-  .first-visit {
+  .reminder {
     background: rgba(230, 168, 96, 0.12);
-  }
-
-  .first-visit button {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #1b1204;
   }
 
   /* 天气卡在夜里别那么亮：同样是「晴天」，深色下换成暗一档的橙色 */

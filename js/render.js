@@ -167,6 +167,82 @@
       }
     })();
 
+    // 首页天气卡上的「城市 / 区域」点开，弹小窗直接改位置（不用跳去设置页）
+    (function changeCity() {
+      var mask = document.getElementById('change-city');
+      var list = document.getElementById('weather-list');
+      if (!mask || !list) return;
+
+      var form = document.getElementById('change-city-form');
+      var cityInput = document.getElementById('cc-city');
+      var districtInput = document.getElementById('cc-district');
+      var locateBtn = document.getElementById('cc-locate');
+      var cancelBtn = document.getElementById('cc-cancel');
+
+      var lat = null, lon = null, useCoords = false;
+
+      function open() {
+        var st = readJSON(SETTINGS_KEY);
+        cityInput.value = st.city || '';
+        districtInput.value = st.district || '';
+        lat = st.lat; lon = st.lon;
+        useCoords = !!(st.useCoords && typeof st.lat === 'number' && typeof st.lon === 'number');
+        var existing = form.querySelector('.tip');
+        if (existing) existing.textContent = '';
+        mask.hidden = false;
+        cityInput.focus();
+      }
+
+      function close() { mask.hidden = true; }
+
+      // 事件委托：天气卡会重画，所以把监听挂在不会变的 dl 上，点「城市/区域」按钮就打开
+      list.addEventListener('click', function (e) {
+        if (e.target.closest('.city-edit')) open();
+      });
+
+      // 手动改城市就放弃定位坐标（和设置页一个逻辑）
+      cityInput.addEventListener('input', function () { useCoords = false; });
+
+      if (locateBtn && 'geolocation' in navigator) {
+        locateBtn.addEventListener('click', function () {
+          var tip = getTip(form);
+          tip.textContent = '正在请求位置权限…';
+          navigator.geolocation.getCurrentPosition(
+            function (pos) {
+              lat = Number(pos.coords.latitude.toFixed(4));
+              lon = Number(pos.coords.longitude.toFixed(4));
+              useCoords = true;
+              tip.textContent = '已记下当前位置，点保存后生效。';
+            },
+            function () {
+              tip.textContent = '没拿到位置（可能拒绝了授权），直接手填城市名吧。';
+            }
+          );
+        });
+      }
+
+      cancelBtn.addEventListener('click', close);
+      mask.addEventListener('click', function (e) {
+        if (e.target === mask) close();   // 点遮罩空白处也能关掉
+      });
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var prev = readJSON(SETTINGS_KEY);
+        var saved = {
+          city: cityInput.value.trim(),
+          district: districtInput.value.trim(),
+          time: prev.time || '07:30',
+          way: prev.way || 'in'
+        };
+        if (useCoords && typeof lat === 'number' && typeof lon === 'number') {
+          saved.lat = lat; saved.lon = lon; saved.useCoords = true;
+        }
+        writeJSON(SETTINGS_KEY, saved);
+        location.reload();
+      });
+    })();
+
     // 到点提醒：设置里填了时间、选了提醒方式，过了点还没看过今天的建议就冒一条
     (function reminder() {
       var box = document.getElementById('reminder');
@@ -291,10 +367,25 @@
           wList.appendChild(wDt);
 
           // extra 是跟在值后面的小注，湿度就靠它显示成「59% 偏湿」
-          var wDd = make('dd', value);
-          if (wItem.extra) {
-            wDd.appendChild(document.createTextNode(' '));
-            wDd.appendChild(make('small', wItem.extra));   // 用 small 是为了让小注小一号、灰一点
+          var isPlace = (wItem.name === '城市' || wItem.name === '区域');
+          var wDd = make('dd');
+
+          if (isPlace) {
+            // 城市 / 区域可以点开直接改：值包成一个按钮，扫一眼就知道能点
+            var placeBtn = make('button', value, 'city-edit');
+            placeBtn.type = 'button';
+            placeBtn.setAttribute('aria-label', '更改位置');
+            wDd.appendChild(placeBtn);
+            if (wItem.extra) {
+              placeBtn.appendChild(document.createTextNode(' '));
+              placeBtn.appendChild(make('small', wItem.extra));
+            }
+          } else {
+            wDd.textContent = value;
+            if (wItem.extra) {
+              wDd.appendChild(document.createTextNode(' '));
+              wDd.appendChild(make('small', wItem.extra));   // 用 small 是为了让小注小一号、灰一点
+            }
           }
 
           var cls = [];

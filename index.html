@@ -33,14 +33,40 @@
 
   <main>
 
-    <!-- 第一次进来（没填过城市、也没定位过）：先问在哪，别默认拿一个城市的天气糊弄 -->
-    <section id="first-visit" class="first-visit" aria-labelledby="first-visit-title" hidden>
-      <h2 id="first-visit-title">先告诉我你在哪</h2>
-      <p>天气要按你所在的城市查，填一次就够了。</p>
-      <p class="first-visit-actions">
-        <button type="button" id="first-locate">用当前位置</button>
-        <a href="settings.html">手动选城市 →</a>
-      </p>
+    <!-- 第一次进来（没填过城市、也没定位过）：弹窗问位置，别默认拿一个城市的天气糊弄 -->
+    <section id="first-visit" class="modal-mask" role="dialog" aria-modal="true" aria-labelledby="first-visit-title" hidden>
+      <div class="modal-card">
+        <h2 id="first-visit-title">先告诉我你在哪</h2>
+        <p>天气要按你所在的城市查，填一次就够了。</p>
+        <p class="modal-actions">
+          <button type="button" id="first-locate" class="primary">用当前位置</button>
+          <a href="settings.html">手动选城市 →</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- 首页点「城市 / 区域」打开：直接改位置，不用跳去设置页 -->
+    <section id="change-city" class="modal-mask" role="dialog" aria-modal="true" aria-labelledby="change-city-title" hidden>
+      <div class="modal-card">
+        <h2 id="change-city-title">更改位置</h2>
+        <form id="change-city-form" action="#" method="post">
+          <p>
+            <label for="cc-city">城市</label>
+            <input type="text" id="cc-city" name="city" placeholder="比如：郑州" autocomplete="off">
+          </p>
+          <p>
+            <label for="cc-district">区县（可选）</label>
+            <input type="text" id="cc-district" name="district" placeholder="比如：金水区" autocomplete="off">
+          </p>
+          <p>
+            <button type="button" id="cc-locate">用当前位置</button>
+          </p>
+          <p class="modal-actions">
+            <button type="submit" class="primary">保存</button>
+            <button type="button" id="cc-cancel">取消</button>
+          </p>
+        </form>
+      </div>
     </section>
 
     <!-- 到点了还没看过今天的建议时，这里冒一条提醒；点「知道了」今天就不再出现 -->
