@@ -827,6 +827,11 @@
       var textP = make('p', pick === 0 ? adviceText(one) : one.more[pick - 1]);
       textP.setAttribute('aria-live', 'polite');   // 换了一条，读屏也会念出来
       article.appendChild(textP);
+
+      // 每条建议后面挂一个来源标签。这个产品的主张是「每句话都说得出为什么」，
+      // 只写一句「为什么这么说 →」看不出来，把依据名摆出来才一眼可见。
+      article.appendChild(make('p', '依据：' + (one.basis || '公开气象指数与常见常识'), 'advice-basis'));
+
       var node = { item: one, p: textP, pick: pick };
       adviceNodes.push(node);
 
@@ -891,14 +896,31 @@
         close: '以你自己的规律为主：个人记录约六成、群体统计三成，留一成给没试过的。'
       };
 
+      // 三段进度：一行小字说不清「我现在第几档」，画出来一眼就懂。
+      // 当前这一段实心，其余的淡掉。
+      var steps = [
+        { id: 'mass', name: '大众化' },
+        { id: 'bridge', name: '过渡' },
+        { id: 'close', name: '贴身' }
+      ];
+      var track = make('span', '', 'stage-track');
+      track.setAttribute('aria-hidden', 'true');    // 档位文字里已经说清了，图形不必再读一遍
+      for (var si = 0; si < steps.length; si++) {
+        var seg = make('i', '', 'stage-seg');
+        if (steps[si].id === STAGE.id) seg.className = 'stage-seg is-now';
+        track.appendChild(seg);
+      }
+
       // 一次都没打过卡：直接说清「记录页里那 9 天是示例数据」，
       // 否则首页写「已记录 0 次」、记录页却有 9 天，自己跟自己打架
       if (STAGE.n === 0) {
         el.setAttribute('data-stage', 'mass');
         el.textContent = '还没打过卡，记录页里那 9 天是示例数据 · 打卡满 7 次，才开始按你的档案说事。';
-        el.appendChild(document.createTextNode(' '));
+        el.insertBefore(track, el.firstChild);
+        el.insertBefore(document.createTextNode(' '), el.firstChild.nextSibling);
         var go0 = make('a', '去打卡 →');
         go0.href = 'checkin.html';
+        el.appendChild(document.createTextNode(' '));
         el.appendChild(go0);
         return;
       }
@@ -909,6 +931,8 @@
 
       el.setAttribute('data-stage', STAGE.id);
       el.textContent = '现在是「' + STAGE.name + '」阶段 · ' + say[STAGE.id] + ' ' + count;
+      el.insertBefore(track, el.firstChild);
+      el.insertBefore(document.createTextNode(' '), el.firstChild.nextSibling);
 
       if (STAGE.next) {
         el.appendChild(document.createTextNode(' '));

@@ -482,35 +482,46 @@ section[aria-labelledby="advice-title"] article {
   box-shadow: var(--shadow-card);
 }
 
-/* 阶段条：一句话说清现在用的是哪一档建议、还差几次换档。
-   data-stage 决定左边那个小圆点的颜色——大众化是灰的，过渡和贴身才用重点色。 */
+/* 阶段条：前面三段进度 + 一句话说清现在用的是哪一档、还差几次换档 */
 .stage-note {
   position: relative;
   margin-block: 0 var(--sp-4);
-  padding-inline-start: 14px;
   font-size: var(--fs-xs);
   line-height: 1.7;
   color: var(--ink-2);
 }
 
-.stage-note::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  inset-block-start: 0.62em;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--ink-2) 50%, transparent);
+.stage-note a {
+  white-space: nowrap;
 }
 
-.stage-note[data-stage="bridge"]::before,
-.stage-note[data-stage="close"]::before {
+/* 阶段进度：三段小横条，当前这一段实心。
+   一行小字说不清「我现在第几档」，画出来一眼就懂 —— 这是这套界面最该被看见的主张。 */
+.stage-track {
+  display: inline-flex;
+  gap: 4px;
+  margin-inline-end: var(--sp-2);
+  vertical-align: 2px;
+}
+
+.stage-seg {
+  display: block;
+  width: 18px;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--line) 85%, transparent);
+}
+
+.stage-seg.is-now {
   background: var(--accent);
 }
 
-.stage-note a {
-  white-space: nowrap;
+/* 每条建议后面的来源标签：「每句话都说得出为什么」得摆出来才看得见 */
+.advice-basis {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+  letter-spacing: 0.02em;
+  margin-block: calc(var(--sp-2) * -1) var(--sp-3);
 }
 
 /* 知识卡出处最后那行提醒：这一轮的机构名和日期是演示数据 */
