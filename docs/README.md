@@ -56,9 +56,10 @@ js/    render.js（渲染与交互）  nav.js（导航高亮与返回）  weathe
 data/  weather.js  advice.js  advice-ai.json（Actions 每天生成）  cards.js  regions.js
 scripts/  generate-advice.mjs（调模型写建议，只在 Actions 里跑）
 .github/workflows/daily-advice.yml（每天 05:00 跑上面那个脚本）
+app-android/  安卓工程（AndroidManifest + MainActivity + 图标），出 apk 用
 img/   favicon.svg  icon-192.png  icon-512.png  apple-touch-icon.png
 manifest.webmanifest（加到主屏幕用的站名/图标/全屏设置）  sw.js（Service Worker，断网退回缓存）
-docs/  README.md  screenshots/  学习记录.md  讲解要点.md  代码地图.md  部署与重构清单.md  做成App.md  装到手机.md  AI接入.md
+docs/  README.md  screenshots/  学习记录.md  讲解要点.md  代码地图.md  部署与重构清单.md  做成App.md  装到手机.md  安卓APK.md  AI接入.md
 ```
 
 ## 几个设计上的约定

@@ -4,3 +4,10 @@
 # 本机调试留下的小文件
 _qa-*.png
 _seed*.html
+
+# 安卓构建产物
+app-android/out/
+*.apk
+*.keystore
+*.jks
+app-android/assets/www/
