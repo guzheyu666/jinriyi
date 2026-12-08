@@ -6,7 +6,7 @@
 
 ## 怎么打开
 
-- **线上**：<https://guzheyu666.github.io/jinriyi/>
+- **线上**：<https://guzheyu666.github.io/jinriyi/>（由 GitHub Pages 发布，仓库推上去后自动更新；首次启用和验收步骤见 [部署与重构清单](部署与重构清单.md)）
 - **本地**：直接双击 `index.html`（纯静态，不需要起服务器）
 
 ## 六个页面
@@ -49,7 +49,7 @@ css/   base.css（重置 + 颜色变量 + 字号）  layout.css（页头/导航/
 js/    render.js（渲染与交互）  nav.js（导航高亮与返回）  weather-api.js（取天气）  mock.js（假打卡）
 data/  weather.js  advice.js  cards.js  regions.js
 img/   favicon.svg
-docs/  README.md  screenshots/  学习记录.md  讲解要点.md
+docs/  README.md  screenshots/  学习记录.md  讲解要点.md  部署与重构清单.md
 ```
 
 ## 几个设计上的约定
