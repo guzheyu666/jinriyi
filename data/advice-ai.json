@@ -1,0 +1,6 @@
+{
+  "generatedAt": null,
+  "model": null,
+  "note": "还没生成过。配好 AI_API_KEY 后，手动跑一次 workflow 或等每天 05:00 的定时任务，这里就会有内容；在那之前首页用 data/advice.js 的模板。",
+  "items": {}
+}

@@ -1,0 +1,40 @@
+name: 每天生成三条建议
+
+# 每天 21:00 UTC = 北京时间 05:00，赶在大多数人起床前把当天的建议写好。
+# 也可以在 Actions 页面点 “Run workflow” 手动跑。
+on:
+  schedule:
+    - cron: "0 21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: 生成 data/advice-ai.json
+        env:
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_BASE: ${{ secrets.AI_BASE }}
+          AI_MODEL: ${{ secrets.AI_MODEL }}
+        run: node scripts/generate-advice.mjs
+
+      - name: 有变化就提交
+        run: |
+          if [ -z "$(git status --porcelain data/advice-ai.json)" ]; then
+            echo "内容没变，不提交。"
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/advice-ai.json
+          git commit -m "chore: 更新今日建议（$(date -u +%Y-%m-%d)）"
+          git push

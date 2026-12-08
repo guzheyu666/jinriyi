@@ -673,7 +673,10 @@
     // 没填过的字段就当默认，所以不管档案是空的还是填了一半，都有话说。
     // 大众化阶段（打卡不满 7 次）只用通用文案：记录还太少，照档案「猜」就等于装懂。
     // 到第 7 次才开始把档案的说法用上，用户在阶段条上看得见这个过渡。
+    // 最优先的是 AI 写好的那份（data/advice-ai.json），没有才走模板。
     function adviceText(item) {
+      if (aiTexts && aiTexts[item.key]) return fillWeatherTokens(aiTexts[item.key]);
+
       var text = item.text;
       if (STAGE.id !== 'mass') {
         if (item.main && savedProfile[item.main.field] && item.main.texts[savedProfile[item.main.field]]) {
@@ -686,7 +689,20 @@
       return fillWeatherTokens(text);
     }
 
-    // 文案里的 {temp}、{wind} 换成当天真实的温度和风向风级
+    // 文案里的 {temp}、{wind}、{profile} 换成当天真实的天气和用户档案
+    function profileWords() {
+      var p = savedProfile || {};
+      var cold = { very: '很怕冷', soso: '一般怕冷', warm: '不太怕冷' };
+      var commute = { walk: '走路上下学', bike: '骑电动车', bus: '坐公交地铁' };
+      var words = [];
+      if (cold[p.cold]) words.push(cold[p.cold]);
+      if (commute[p.commute]) words.push(commute[p.commute]);
+      if (p.stomach === 'weak') words.push('肠胃偏弱');
+      if (p.skin === 'oily') words.push('皮肤偏油');
+      if (p.sleep === 'late') words.push('睡得晚');
+      return words.join('、');
+    }
+
     function fillWeatherTokens(text) {
       var t = wx('温度', '');
       var w = wx('风', '');
@@ -695,16 +711,68 @@
       return String(text)
         .replace(/\{weatherLead\}/g, lead)
         .replace(/\{temp\}/g, t || '今天的气温')
-        .replace(/\{wind\}/g, w || '现在的风');
+        .replace(/\{wind\}/g, w || '现在的风')
+        .replace(/\{profile\}/g, profileWords() || '你平时的情况');
     }
 
     // 天气换了以后，把还停在「按档案生成的那条」的卡刷新一遍；
     // 用户已经点了「换一条」的，别动人家看到的字
     function refreshAdviceTexts() {
+      if (!aiTexts) askAI();          // 天气到手了，顺手试一次 AI 写好的那份
       for (var n = 0; n < adviceNodes.length; n++) {
         var node = adviceNodes[n];
         if (node.pick === 0) node.p.textContent = adviceText(node.item);
       }
+    }
+
+    /* ---------- AI 写好的三条建议（data/advice-ai.json） ----------
+       文案是 GitHub Actions 每天先用模型写好、再提交进仓库的静态文件，
+       前端只是读它。所以：不发请求给模型、不带 key、不受接口 CORS 影响，
+       读不到就整段跳过，页面显示 data/advice.js 的模板，和以前完全一样。 */
+    var aiTexts = null;        // 命中的那三条 { wear, eat, do }
+    var aiAsked = '';          // 已经按哪个「天气|阶段」问过，避免重复
+
+    function askAI() {
+      if (!window.JRYI_AI) return;
+      // 等真拿到天气（或退回模拟数据）再问：否则会是「阴天」那套稿子闪一下又换掉
+      if (!lastWeather) return;
+
+      var sky = skyOf(lastWeather.condition || '');
+      var tag = sky + '|' + STAGE.id;
+      if (aiAsked === tag) return;
+      aiAsked = tag;
+
+      window.JRYI_AI.load().then(function () {
+        var got = window.JRYI_AI.pick(sky, STAGE.id);
+        if (!got) return;
+
+        aiTexts = got;
+        // 直接改这三张卡，不走 refreshAdviceTexts，免得绕回自己
+        for (var n = 0; n < adviceNodes.length; n++) {
+          var node = adviceNodes[n];
+          if (node.pick === 0) node.p.textContent = adviceText(node.item);
+        }
+        showAINote();
+      });
+    }
+
+    // 页面上一行小字：说明这三条是模型写的、什么时候写的，用户可以自己核对
+    function showAINote() {
+      var el = document.getElementById('ai-note');
+      if (!el || !aiTexts) return;
+
+      var info = (window.JRYI_AI.info && window.JRYI_AI.info()) || null;
+      var when = '';
+      if (info && info.generatedAt) {
+        var d = new Date(info.generatedAt);
+        if (!isNaN(d.getTime())) {
+          when = ' · ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 ' +
+            ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' 生成';
+        }
+      }
+      el.textContent = '这三条由 AI 写（' + ((info && info.model) || '模型') + when +
+        '）· 依据仍是上面的天气和你填的档案，可以自己核对。';
+      el.hidden = false;
     }
 
     for (var ai = 0; ai < advice.length; ai++) {

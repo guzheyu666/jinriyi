@@ -114,6 +114,8 @@
       <!-- 阶段条：按「自己打了多少次卡」说明现在用的是哪一档建议。
            文案和 data-stage 都由 render.js 填，没打过卡时是「大众化」。 -->
       <p id="stage-note" class="stage-note"></p>
+      <!-- AI 写好的那三条来自 data/advice-ai.json；命中才显示这一行，没命中页面照样用模板 -->
+      <p id="ai-note" class="ai-note" hidden></p>
       <div id="advice-list"></div>
     </section>
 
@@ -137,6 +139,7 @@
   <script src="data/advice.js" defer></script>
   <script src="js/nav.js" defer></script>
   <script src="js/weather-api.js" defer></script>
+  <script src="js/ai.js" defer></script>
   <script src="js/render.js" defer></script>
 
 </body>

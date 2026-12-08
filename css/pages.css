@@ -519,6 +519,29 @@ section[aria-labelledby="advice-title"] article {
   color: var(--ink-2);
 }
 
+/* AI 写的建议说明：命中了 data/advice-ai.json 才露出来。左边那个 AI 是纯文字标记，不用图片 */
+.ai-note {
+  position: relative;
+  margin-block: calc(var(--sp-1) * -1) var(--sp-3);
+  padding-inline-start: 18px;
+  font-size: var(--fs-xs);
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.ai-note[hidden] { display: none; }
+
+.ai-note::before {
+  content: "AI";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0.1em;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
 section[aria-labelledby="advice-title"] article h3 {
   font-size: var(--fs-h3);
   margin-block-end: var(--sp-2);

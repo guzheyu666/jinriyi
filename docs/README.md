@@ -33,23 +33,31 @@
   但放在另一个请求里（中国气象局模型没有逐小时/逐日数据，混在一起会让当前天气整个变成 `null`）。
 - 区县下拉：全国 670 个城市、2973 个区县的行政区划表（`data/regions.js`，公开数据，90KB）。
 - 打卡记录、档案、设置、换过的建议、用过的位置：存在浏览器 `localStorage` 里，刷新不丢。
+- **AI 写的三条建议**：GitHub Actions 每天用模型写好 15 条（5 种天气 × 3 个阶段），
+  存成 `data/advice-ai.json` 一起提交；前端只读这个文件，页面里没有 key，也不发模型请求。
+  接入方法和兜底策略见 [AI接入](AI接入.md)。
 
 **模拟的**
 
-- 三条建议的文案（`data/advice.js`）：文案是人写的，里面 `{temp}` `{wind}` 会替换成真实天气。
+- **三条建议的模板文案**（`data/advice.js`）：AI 那份没命中时会退回这里，文案是人写的，
+  里面 `{temp}` `{wind}` 会替换成真实天气。
 - 知识卡的出处（`data/cards.js`）：条目名、机构名、抓取日期是演示用的，**不代表真的查过这些文献**。
 - 没有真的打过卡时，`js/mock.js` 里那 9 天记录是假数据；有真实打卡后就不再使用。
 - 「发现」：是按真实打卡记录算的（两周内同类反应出现 3 次以上才出现），但算法是简化版，没有结合当天的天气。
+
+**上一版这里写「三条建议仍然是模拟数据」——接上 AI 之后这句话不再准确，改成上面这样。**
 
 ## 目录结构
 
 ```
 index.html  card.html  checkin.html  record.html  profile.html  settings.html
 css/   base.css（重置 + 颜色变量 + 字号）  layout.css（页头/导航/栅格/动效）  pages.css（各页差异）
-js/    render.js（渲染与交互）  nav.js（导航高亮与返回）  weather-api.js（取天气）  mock.js（假打卡）
-data/  weather.js  advice.js  cards.js  regions.js
+js/    render.js（渲染与交互）  nav.js（导航高亮与返回）  weather-api.js（取天气）  ai.js（读 AI 那份建议）  mock.js（假打卡）
+data/  weather.js  advice.js  advice-ai.json（Actions 每天生成）  cards.js  regions.js
+scripts/  generate-advice.mjs（调模型写建议，只在 Actions 里跑）
+.github/workflows/daily-advice.yml（每天 05:00 跑上面那个脚本）
 img/   favicon.svg
-docs/  README.md  screenshots/  学习记录.md  讲解要点.md  代码地图.md  部署与重构清单.md
+docs/  README.md  screenshots/  学习记录.md  讲解要点.md  代码地图.md  部署与重构清单.md  AI接入.md
 ```
 
 ## 几个设计上的约定
