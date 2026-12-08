@@ -33,7 +33,7 @@ import java.io.InputStream;
 public class MainActivity extends Activity {
 
     private static final String HOST = "app.local";
-    private static final String APP_VERSION = "1.4";
+    private static final String APP_VERSION = "1.5";
     private WebView web;
 
     @Override

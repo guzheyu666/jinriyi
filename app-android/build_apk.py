@@ -70,8 +70,8 @@ step("aapt2 link（生成基础 APK）", [
     "--java", os.path.join(OUT, "gen"),
     "--min-sdk-version", "24",
     "--target-sdk-version", "34",
-    "--version-code", "5",
-    "--version-name", "1.4",
+    "--version-code", "6",
+    "--version-name", "1.5",
     "--auto-add-overlay",
 ])
 
