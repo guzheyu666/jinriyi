@@ -8,6 +8,12 @@
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/pages.css">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <!-- 做成可安装的样子：加到主屏幕之后全屏打开，和 App 一样 -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <meta name="theme-color" content="#a85f14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="今日宜">
 </head>
 <body data-page="settings">
 
@@ -74,6 +80,17 @@
           <label class="chip"><input type="radio" name="way" value="push" checked><span>浏览器通知</span></label>
           <label class="chip"><input type="radio" name="way" value="in"><span>只在打开网页时显示</span></label>
           <label class="chip"><input type="radio" name="way" value="off"><span>不需要提醒</span></label>
+        </p>
+      </fieldset>
+
+      <fieldset>
+        <legend>装到手机上</legend>
+        <p>这个站已经做成可以「添加到主屏幕」的形式：装完从桌面点开是全屏的，没有地址栏，和 App 一样；断网时还能翻看已经打开过的页面。</p>
+        <p>
+          <button type="button" id="install-btn" hidden>安装到主屏幕</button>
+        </p>
+        <p class="install-hint">
+          <span id="install-hint">安卓 Chrome：右上角 ⋮ → 添加到主屏幕。<br>iPhone Safari：底部中间的分享 ↑ → 添加到主屏幕。</span>
         </p>
       </fieldset>
 

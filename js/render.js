@@ -1774,6 +1774,40 @@
             ? '已保存。回首页看看天气标题变了没有。'
             : '已保存。城市还是空的，首页会先用默认城市。');
       });
+
+      /* ---------- 安装到主屏幕 ----------
+         Chrome / Edge 会发 beforeinstallprompt，我们把它存下来，
+         等用户点「安装到主屏幕」再弹系统那个安装框。
+         Safari 不支持这一套，页面上已经写了手动两步，所以按钮就保持隐藏。 */
+      var installBtn = document.getElementById('install-btn');
+      var installHint = document.getElementById('install-hint');
+      var deferredPrompt = null;
+
+      // 已经是「从桌面打开」的状态，就别再劝装一次
+      var standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+
+      window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault();
+        deferredPrompt = event;
+        if (installBtn) installBtn.hidden = false;
+        if (installHint) installHint.hidden = true;   // 有原生按钮就不用再教手动步骤
+      });
+
+      if (installBtn) {
+        if (standalone) installBtn.hidden = true;
+        installBtn.addEventListener('click', function () {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          deferredPrompt = null;
+          installBtn.hidden = true;
+          if (installHint) installHint.hidden = false;
+        });
+      }
+
+      window.addEventListener('appinstalled', function () {
+        if (installBtn) installBtn.hidden = true;
+        getTip(sForm).textContent = '已经装到桌面了，从主屏幕点开就是全屏的。';
+      });
     }
   }
 })();

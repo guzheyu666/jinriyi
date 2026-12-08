@@ -1,0 +1,17 @@
+{
+  "name": "今日宜 · 今天适合穿什么、吃什么、做什么",
+  "short_name": "今日宜",
+  "description": "每天早上三句话：穿什么、吃什么、做什么，每句都说得出为什么。",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fafaf7",
+  "theme_color": "#a85f14",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

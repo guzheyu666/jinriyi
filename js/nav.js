@@ -28,4 +28,14 @@
       }
     });
   }
+
+  // 3) 注册 Service Worker：装到主屏幕之后能全屏打开，断网也能看。
+  // 需要 https 或者 localhost；用 file:// 双击打开时 register 会失败，静默跳过就行。
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {
+        /* 注册不上不影响页面，只是没有离线能力 */
+      });
+    });
+  }
 })();

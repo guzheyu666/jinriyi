@@ -160,6 +160,15 @@
   color: var(--accent);
 }
 
+/* 设置页：装到主屏幕那一段的说明文字 */
+.install-hint {
+  font-size: var(--fs-s);
+  color: var(--ink-2);
+  line-height: 1.8;
+}
+
+.install-hint[hidden] { display: none; }
+
 .modal-card h2 {
   font-size: var(--fs-h3);
   margin-block-end: var(--sp-2);
