@@ -463,10 +463,10 @@ section[aria-labelledby="advice-title"] {
 }
 
 section[aria-labelledby="advice-title"] h2 {
-  font-size: var(--fs-s);
-  color: var(--ink-2);
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-size: var(--fs-h2);
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: 0.08em;
 }
 
 /* 建议卡：半透明的玻璃白 —— 底下的青绿会透一点上来，卡片才不是一块死白。
@@ -475,9 +475,9 @@ section[aria-labelledby="advice-title"] article {
   background: var(--card-bg);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 0;
-  border-radius: 18px;
-  padding: var(--sp-5) var(--sp-4) var(--sp-4);
+  border: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
+  border-radius: 20px;
+  padding: var(--sp-5);
   margin-block-start: var(--sp-3);
   box-shadow: var(--shadow-card);
 }
@@ -486,7 +486,7 @@ section[aria-labelledby="advice-title"] article {
    data-stage 决定左边那个小圆点的颜色——大众化是灰的，过渡和贴身才用重点色。 */
 .stage-note {
   position: relative;
-  margin-block: calc(var(--sp-2) * -1) var(--sp-4);
+  margin-block: 0 var(--sp-4);
   padding-inline-start: 14px;
   font-size: var(--fs-xs);
   line-height: 1.7;

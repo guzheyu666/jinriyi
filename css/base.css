@@ -6,24 +6,23 @@
 @view-transition { navigation: auto; }
 
 :root {
-  /* 颜色：冷灰绿纸面 + 暖黄一点光，跟「阴天也安静」的调子对齐 */
-  /* 大背景怎么叠是 layout.css 的事，这里只管颜色 */
+  /* 颜色：冷灰绿纸面 + 暖黄一点光，跟「阴天也安静」的调子对齐。
+     试过把背景压成近白，结果页面立刻变平——氛围是这套界面的记忆点，别为了「干净」把它删掉。 */
   --bg: #a6c3b8;                          /* 兜底底色，渐变没铺到的地方用它 */
   --bg-top: #e3f0ea;                      /* 天光最上面：带一点青的暖白 */
-  --bg-mid: #cbe2d9;                      /* 中段：青灰绿 */
+  --bg-mid: #cbe2d9;
   --bg-low: #b8d2c8;
-  --bg-bottom: #a6c3b8;                   /* 最下面：沉下来的青灰 */
+  --bg-bottom: #a6c3b8;
   --glow: rgba(244, 196, 126, 0.42);      /* 右上角那团暖光 */
-  --haze: rgba(255, 252, 246, 0.34);      /* 左上角的白雾 */
-  --shade: rgba(72, 108, 102, 0.34);      /* 左下角的冷影 */
-  --vignette: rgba(31, 42, 40, 0.16);     /* 四周一圈暗角 */
-  /* 背景上四团光的颜色：默认一组中性色，具体天气会换（见 layout.css） */
+  --haze: rgba(255, 252, 246, 0.34);
+  --shade: rgba(72, 108, 102, 0.34);
+  --vignette: rgba(31, 42, 40, 0.16);
   --c1: rgba(126, 160, 214, 0.42);
   --c2: rgba(255, 200, 150, 0.42);
   --c3: rgba(150, 210, 195, 0.4);
   --c4: rgba(190, 170, 228, 0.32);
   --surface: #fafaf7;
-  /* 卡片不用纯白：半透明，让底下的天光透一点上来，纸面才不像一块塑料 */
+  /* 卡片半透明白：让底下的天光透一点上来，纸面才不像一块塑料 */
   --card-bg: rgba(255, 255, 255, 0.72);
   --ink: #1f2426;
   --ink-2: #5e6a67;
@@ -42,25 +41,29 @@
   --sp-6: 32px;
   --sp-7: 48px;
 
-  /* 字号：比上一版整体上提一档，手机上才不显得小气 */
+  /* 字号：标题这一档整体放大。现在流行把「第一眼」交给大标题，
+     正文保持 16px 不动 —— 大小对比拉开，页面才不显得平。 */
   --fs-xs: 12px;
   --fs-s: 14px;
   --fs-base: 16px;
   --fs-lead: 18px;
-  --fs-h3: 20px;
-  --fs-h2: 17px;
-  --fs-h1: 30px;
-  --fs-temp: 52px;
+  --fs-h3: 21px;
+  --fs-h2: 15px;
+  --fs-h1: 34px;
+  --fs-display: 46px;          /* 首页那个站名，只有它用这一档 */
+  --fs-temp: 58px;
 
-  /* 字体：标题宋体（册页感），正文黑体（手机上清楚） */
+  /* 字体：全部无衬线。宋体做标题看着斯文，但字重上不去，第一眼就弱。
+     真正拉开层次的是字号和字重，不是换字体。 */
   --font-serif: "Songti SC", "STSong", "SimSun", "Source Han Serif SC", serif;
   --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-title: var(--font-sans);
 
   --radius: 14px;
   --radius-lg: 22px;
 
-  /* 阴影只准备一档：卡片轻轻浮起来就够了，堆多了像模板 */
-  --shadow-card: 0 1px 2px rgba(31, 42, 40, 0.04), 0 14px 28px -20px rgba(31, 42, 40, 0.45);
+  /* 阴影只准备一档：实色卡 + 极淡阴影，别堆 */
+  --shadow-card: 0 1px 2px rgba(31, 42, 40, 0.05), 0 10px 24px -18px rgba(31, 42, 40, 0.35);
 
   --line-h: 1.7;
 }
@@ -106,13 +109,14 @@ body {
 }
 
 h1, h2, h3 {
-  font-family: var(--font-serif);
-  font-weight: 600;
-  line-height: 1.3;
+  font-family: var(--font-title);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 
-h1 { font-size: var(--fs-h1); letter-spacing: 0.01em; }
-h2 { font-size: var(--fs-h2); }
+h1 { font-size: var(--fs-h1); letter-spacing: -0.02em; }
+h2 { font-size: var(--fs-h2); letter-spacing: 0.06em; }
 h3 { font-size: var(--fs-h3); }
 
 /* 标题换行时尽量不让最后一行只剩一两个字 */

@@ -12,10 +12,18 @@ footer {
 }
 
 header {
-  padding-block: var(--sp-5) var(--sp-3);
+  padding-block: var(--sp-7) var(--sp-4);
 }
 
 header h1 { margin-block-end: var(--sp-1); }
+
+/* 首页那个站名：整页最大的字，第一眼就砸出来。
+   子页的 h1 保持 34px 就够，别再放大——一页一个主角就行。 */
+body[data-page="index"] header h1 {
+  font-size: var(--fs-display);
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
 
 header p {
   margin: 0;
@@ -79,7 +87,7 @@ main {
 
 /* 底部导航是浮在页面上的，给整个页面留出它的高度，页脚才不会被压在下面 */
 body {
-  padding-block-end: calc(var(--sp-6) + 64px);
+  padding-block-end: calc(var(--sp-7) + 96px);
 }
 
 /* 大背景：多色渐变，不是单一色系从浅到深。
@@ -338,7 +346,7 @@ footer p { margin-block: var(--sp-1); }
     height: 70vh;
     z-index: -1;
     pointer-events: none;
-    background: radial-gradient(50% 50% at 70% 15%, rgba(244, 196, 126, 0.26) 0%, rgba(244, 196, 126, 0) 70%);
+    background: radial-gradient(50% 50% at 70% 15%, var(--glow) 0%, rgba(244, 196, 126, 0) 70%);
     animation: breathe 14s ease-in-out infinite alternate;
   }
 
