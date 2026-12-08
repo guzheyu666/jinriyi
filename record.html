@@ -105,8 +105,31 @@
 
     <!-- 发现：内容全部由 render.js 按打卡记录算出来（两周内出现 3 次以上才冒一条），
          这里留空壳就行，别写死结论——写死就等于编了一条发现 -->
+    <!-- 趋势：心情和湿度放一张图里对比。纯内联 SVG，不引图表库——14 天的量用不上 -->
+    <section aria-labelledby="trend-title" class="trend-card">
+      <h2 id="trend-title">最近 14 天：心情 × 湿度</h2>
+      <div id="trend-chart" class="trend-chart"></div>
+      <p class="trend-legend">
+        <span class="lg lg-bar">湿度</span>
+        <span class="lg lg-line">心情（1–5 分）</span>
+        <span class="lg lg-none">灰格＝那天没记</span>
+      </p>
+    </section>
+
     <section aria-labelledby="findings-title">
       <h2 id="findings-title">发现</h2>
+    </section>
+
+    <!-- 备份：localStorage 清缓存就没了，导出成文件是唯一的安全网 -->
+    <section aria-labelledby="data-title" class="data-tools">
+      <h2 id="data-title">备份记录</h2>
+      <p>记录只存在这台设备的浏览器里，清掉浏览器数据就没了。导出成一个文件存着，换设备也能导回来。</p>
+      <p class="data-btns">
+        <button type="button" id="export-data">导出记录</button>
+        <label class="file-btn" for="import-data">导入记录</label>
+        <input type="file" id="import-data" accept="application/json,.json" hidden>
+      </p>
+      <p class="tip" id="data-tip"></p>
     </section>
 
     <p><a href="checkin.html">补记今天的打卡 →</a></p>

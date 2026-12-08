@@ -37,6 +37,47 @@
     }
   }
 
+  // 首页会把当天真实天气缓存到 jryi.weather.last；打卡时从这里取一份摘要存进记录。
+  // 没有缓存（没开过首页）就返回 null —— 后面的分析会把这种天当「不知道」，不计入对比。
+  function weatherSnapshot() {
+    var box = null;
+    try {
+      box = JSON.parse(localStorage.getItem('jryi.weather.last'));
+    } catch (e) {
+      return null;
+    }
+    if (!box || !box.w || !box.w.items) return null;
+
+    var w = box.w;
+    function get(name) {
+      for (var i = 0; i < w.items.length; i++) {
+        if (w.items[i].name === name) return w.items[i].value;
+      }
+      return '';
+    }
+    function num(s) {
+      var n = parseInt(String(s), 10);
+      return isNaN(n) ? null : n;
+    }
+
+    var condition = w.condition || '';
+    var sky = 'overcast';
+    if (condition.indexOf('雪') >= 0) sky = 'snow';
+    else if (condition.indexOf('雨') >= 0) sky = 'rain';
+    else if (condition.indexOf('晴') >= 0) sky = 'sunny';
+    else if (condition.indexOf('云') >= 0) sky = 'cloudy';
+
+    var rainText = get('降水');
+    return {
+      sky: sky,
+      temp: num(get('温度')),
+      feel: num(get('体感')),
+      humidity: num(get('湿度')),
+      rain: !!(rainText && rainText.indexOf('没有') < 0),
+      capturedAt: box.at || null
+    };
+  }
+
   // 第一次进来的调查表处理过没有（填完或跳过都算处理过）
   function hasOnboarded() {
     try {
@@ -1266,11 +1307,18 @@
         var boxes = form.querySelectorAll('input[name="body"]:checked');
         for (var i = 0; i < boxes.length; i++) body.push(boxes[i].value);
 
+        // 因子：学 Daylio / Bearable —— 除了「我今天怎么样」，「今天发生了什么」也要记
+        var factors = [];
+        var fboxes = form.querySelectorAll('input[name="factor"]:checked');
+        for (var k = 0; k < fboxes.length; k++) factors.push(fboxes[k].value);
+
         var note = form.querySelector('textarea[name="note"]');
         var all = readJSON(KEY);
         all[todayKey()] = {
           mood: Number(mood.value),
           body: body,
+          factors: factors,
+          weather: weatherSnapshot(),   // 当天的天气一起存：没有这个就永远算不出「天气 × 身体」
           note: note ? note.value.trim() : ''
         };
         writeJSON(KEY, all);
@@ -1477,56 +1525,154 @@
     if (prevBtn) prevBtn.addEventListener('click', function () { moveMonth(-1); });
     if (nextBtn) nextBtn.addEventListener('click', function () { moveMonth(1); });
 
-    // 发现：从打卡记录里算出来，不是写死的。
-    // 规矩照计划书：同一类反应在最近两周里出现 3 次以上，才冒一条；不够就不说话。
-    function computeFindings(data) {
-      var TAGS = {
-        head: { title: '头沉、犯困的日子不少', label: '头沉、犯困', key: 'do' },
-        stomach: { title: '肠胃不舒服反复出现', label: '肠胃不舒服', key: 'eat' },
-        skin: { title: '出油或皮肤发紧反复出现', label: '出油或皮肤发紧', key: 'eat' },
-        sleep: { title: '没睡好的次数在变多', label: '没睡好', key: 'do' }
-      };
-      var counts = { head: 0, stomach: 0, skin: 0, sleep: 0 };
-      var days = 0;
-      var lowMood = 0;
-      var now = new Date();
+    /* ---------- 发现：从「有该因子」和「没有该因子」两组里比出来 ----------
+       这是 Bearable / Daylio 那一套：不数「出现了几次」，而是问
+       「有这个条件的时候，是不是更常出现」——没这个条件的那组就是对照。
+       样本少就直说样本少，不硬给结论。 */
+    var SYMPTOMS = {
+      head: { label: '头沉、犯困', key: 'do' },
+      stomach: { label: '肠胃不舒服', key: 'eat' },
+      skin: { label: '出油或皮肤发紧', key: 'eat' },
+      sleep: { label: '没睡好', key: 'do' }
+    };
 
-      for (var i = 0; i < 14; i++) {
-        var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-        var key = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-        var rec = data[key];
-        if (!rec) continue;
-        days++;
-        if (rec.mood && rec.mood <= 2) lowMood++;
-        var body = rec.body || [];
-        for (var b = 0; b < body.length; b++) {
-          if (counts[body[b]] !== undefined) counts[body[b]]++;
-        }
+    // 因子分两种：天气算出来的（打卡时存下的快照），和当天自己勾的
+    var FACTORS = [
+      { id: 'humid', name: '闷湿天', why: '湿度 ≥ 80%', kind: 'weather',
+        on: function (r) { return r.weather.humidity >= 80; } },
+      { id: 'dry', name: '干燥天', why: '湿度 ≤ 45%', kind: 'weather',
+        on: function (r) { return r.weather.humidity <= 45; } },
+      { id: 'rain', name: '下雨天', why: '有降水', kind: 'weather',
+        on: function (r) { return r.weather.rain; } },
+      { id: 'nosun', name: '阴天', why: '不见太阳', kind: 'weather',
+        on: function (r) { return r.weather.sky === 'overcast'; } },
+      { id: 'freeze', name: '体感明显更低', why: '体感比温度低 3 度以上', kind: 'weather',
+        on: function (r) { return r.weather.temp - r.weather.feel >= 3; } },
+      { id: 'bad_sleep', name: '没睡好的日子', why: '自己勾的', kind: 'factor',
+        on: function (r) { return r.factors.indexOf('bad_sleep') >= 0; } },
+      { id: 'out_long', name: '出门很久的日子', why: '自己勾的', kind: 'factor',
+        on: function (r) { return r.factors.indexOf('out_long') >= 0; } },
+      { id: 'exercise', name: '运动了的日子', why: '自己勾的', kind: 'factor', good: true,
+        on: function (r) { return r.factors.indexOf('exercise') >= 0; } },
+      { id: 'caffeine', name: '喝了咖啡／奶茶的日子', why: '自己勾的', kind: 'factor',
+        on: function (r) { return r.factors.indexOf('caffeine') >= 0; } },
+      { id: 'ac', name: '一直开空调的日子', why: '自己勾的', kind: 'factor',
+        on: function (r) { return r.factors.indexOf('ac') >= 0; } }
+    ];
+
+    // 置信度三档，算法跟 Daylio 一个思路：样本够不够，先看两组各有几天
+    function confidenceOf(nWith, nWithout) {
+      if (nWith >= 8 && nWithout >= 5) return { level: 'high', label: '较可信', weight: 3 };
+      if (nWith >= 4 && nWithout >= 3) return { level: 'medium', label: '初步迹象', weight: 2 };
+      if (nWith >= 2 && nWithout >= 2) return { level: 'low', label: '样本偏少', weight: 1 };
+      return null;
+    }
+
+    function pctText(k, n) {
+      return n ? (k + ' 天里 ' + Math.round(k / n * 100) + '%') : '0 天';
+    }
+
+    function computeFindings(data) {
+      var rows = [];
+      for (var key in data) {
+        if (!data.hasOwnProperty(key)) continue;
+        var rec = data[key] || {};
+        rows.push({
+          date: key,
+          mood: rec.mood || 0,
+          body: rec.body || [],
+          factors: rec.factors || null,
+          weather: rec.weather || null
+        });
       }
+      rows.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
 
       var out = [];
-      for (var t in TAGS) {
-        if (!TAGS.hasOwnProperty(t)) continue;
-        if (counts[t] >= 3) {
+      for (var i = 0; i < FACTORS.length; i++) {
+        var f = FACTORS[i];
+        var wN = 0, wMoodSum = 0, oN = 0, oMoodSum = 0;
+        var wSym = { head: 0, stomach: 0, skin: 0, sleep: 0 };
+        var oSym = { head: 0, stomach: 0, skin: 0, sleep: 0 };
+
+        for (var r = 0; r < rows.length; r++) {
+          var row = rows[r];
+          // 这条记录对这个因子「不知道」就不计入，别当成「没有」
+          var known = f.kind === 'weather' ? !!row.weather : !!row.factors;
+          if (!known) continue;
+          if (f.kind === 'weather' && (row.weather.humidity === null && f.id === 'humid')) continue;
+
+          var isOn = false;
+          try { isOn = !!f.on(row); } catch (e) { continue; }
+
+          if (isOn) {
+            wN++;
+            if (row.mood) { wMoodSum += row.mood; }
+            for (var s1 in wSym) { if (row.body.indexOf(s1) >= 0) wSym[s1]++; }
+          } else {
+            oN++;
+            if (row.mood) { oMoodSum += row.mood; }
+            for (var s2 in oSym) { if (row.body.indexOf(s2) >= 0) oSym[s2]++; }
+          }
+        }
+
+        var conf = confidenceOf(wN, oN);
+        if (!conf) continue;
+
+        // 1) 症状对比：有该因子时出现得更频繁
+        for (var s in SYMPTOMS) {
+          if (!SYMPTOMS.hasOwnProperty(s)) continue;
+          // 「没睡好」这个症状和「没睡好」这个因子是同一件事，别自己跟自己比
+          if (s === 'sleep' && f.id === 'bad_sleep') continue;
+
+          var pw = wSym[s] / wN;
+          var po = oSym[s] / oN;
+          var effect = pw - po;
+          if (effect < 0.25) continue;               // 差异太小不写，免得像凑数
+
           out.push({
-            title: TAGS[t].title,
-            detail: '记录过的 ' + days + ' 天里有 ' + counts[t] + ' 天勾了「' + TAGS[t].label + '」。',
-            key: TAGS[t].key,
-            n: counts[t]
+            score: effect * conf.weight,
+            kind: 'symptom',
+            icon: f.id,
+            title: f.name + '，' + SYMPTOMS[s].label + ' 更常出现',
+            detail: '有：' + pctText(wSym[s], wN) + '　｜　没有：' + pctText(oSym[s], oN),
+            conf: conf,
+            note: '这只说明同时出现，不是原因。样本 ' + (wN + oN) + ' 天。',
+            key: SYMPTOMS[s].key
+          });
+        }
+
+        // 2) 心情对比：有该因子时平均分更低（或更高，比如运动）
+        var moodW = wMoodSum / wN;
+        var moodO = oMoodSum / oN;
+        var moodGap = moodO - moodW;
+        if (Math.abs(moodGap) >= 0.6) {
+          out.push({
+            score: Math.abs(moodGap) * conf.weight,
+            kind: 'mood',
+            icon: f.id,
+            title: f.name + (moodGap > 0 ? '，心情平均低 ' + moodGap.toFixed(1) + ' 分' : '，心情平均高 ' + Math.abs(moodGap).toFixed(1) + ' 分'),
+            detail: '有：平均 ' + moodW.toFixed(1) + '（' + wN + ' 天）　｜　没有：平均 ' + moodO.toFixed(1) + '（' + oN + ' 天）',
+            conf: conf,
+            note: '满意度是 1–5 分的自评，差 0.6 分以上才写出来。',
+            key: 'do'
           });
         }
       }
-      if (lowMood >= 3) {
-        out.push({
-          title: '心情偏低的日子有点多',
-          detail: '记录过的 ' + days + ' 天里有 ' + lowMood + ' 天选了「不太好」或更差。',
-          key: 'do',
-          n: lowMood
-        });
-      }
 
-      out.sort(function (a, b) { return b.n - a.n; });
-      return out.slice(0, 3);
+      out.sort(function (a, b) { return b.score - a.score; });
+
+      // 最多四条，并且「心情」类最多两条 —— 否则前三条全是心情，
+      // 症状那半边（比如闷湿天更容易头沉）永远冒不出来。
+      var picked = [];
+      var moodCount = 0;
+      for (var p = 0; p < out.length && picked.length < 4; p++) {
+        if (out[p].kind === 'mood') {
+          if (moodCount >= 2) continue;
+          moodCount++;
+        }
+        picked.push(out[p]);
+      }
+      return picked;
     }
 
     var findings = computeFindings(records);
@@ -1537,21 +1683,144 @@
       if (h2) host2.appendChild(h2);
 
       for (var f = 0; f < findings.length; f++) {
+        var one = findings[f];
         var fArticle = make('article');
-        fArticle.appendChild(make('h3', findings[f].title));
-        fArticle.appendChild(make('p', findings[f].detail));
+        fArticle.className = 'finding';
+
+        var head = make('p', '', 'finding-head');
+        head.appendChild(make('h3', one.title));
+        var badge = make('span', one.conf.label, 'conf conf-' + one.conf.level);
+        head.appendChild(badge);
+        fArticle.appendChild(head);
+
+        fArticle.appendChild(make('p', one.detail, 'finding-detail'));
+        fArticle.appendChild(make('p', one.note, 'finding-note'));
+
         var link = make('p');
-        var a2 = make('a', '看依据 →');
-        a2.href = 'card.html?key=' + findings[f].key;   // 按这条发现的类型跳到对应的知识卡
+        var a2 = make('a', '看看这条的依据 →');
+        a2.href = 'card.html?key=' + one.key;
         link.appendChild(a2);
         fArticle.appendChild(link);
         host2.appendChild(fArticle);
       }
 
       if (!findings.length) {
-        host2.appendChild(emptyBox('这类反应还攒不够次数，先不写出来。记满几次再来看。'));
+        host2.appendChild(emptyBox('还比不出什么。多记几天，并且顺手勾一下「今天这些有几条」，才能看出「有这个条件时是不是更常出现」。'));
       }
     }
+
+    /* ---------- 最近 14 天：心情 × 湿度，一张内联 SVG ----------
+       不引图表库：14 个点，手画 30 行比引 ECharts 便宜得多。 */
+    (function paintTrend() {
+      var host = document.getElementById('trend-chart');
+      if (!host) return;
+
+      var days = [];
+      var now = new Date();
+      for (var i = 13; i >= 0; i--) {
+        var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        var key = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+        days.push({ key: key, rec: records[key] || null });
+      }
+
+      var W = 300, H = 96, padL = 3, padR = 3, slot = (W - padL - padR) / days.length, barW = slot - 2;
+      var svg = ['<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="最近 14 天的心情和湿度对比">'];
+
+      for (var b = 0; b < days.length; b++) {
+        var rec = days[b].rec;
+        var x = padL + b * slot;
+        var hum = (rec && rec.weather && typeof rec.weather.humidity === 'number')
+          ? rec.weather.humidity : null;
+        if (hum === null) {
+          svg.push('<rect x="' + x.toFixed(1) + '" y="0" width="' + barW.toFixed(1) +
+            '" height="' + H + '" class="th-none"/>');
+          continue;
+        }
+        var hh = Math.max(3, Math.min(100, hum) / 100 * (H - 6));
+        svg.push('<rect x="' + x.toFixed(1) + '" y="' + (H - hh).toFixed(1) +
+          '" width="' + barW.toFixed(1) + '" height="' + hh.toFixed(1) + '" class="th-bar"/>');
+      }
+
+      var pts = [];
+      for (var m = 0; m < days.length; m++) {
+        var r2 = days[m].rec;
+        if (!r2 || !r2.mood) continue;
+        pts.push([
+          padL + m * slot + barW / 2,
+          H - 6 - (r2.mood / 5) * (H - 18)
+        ]);
+      }
+      if (pts.length > 1) {
+        var poly = [];
+        for (var p1 = 0; p1 < pts.length; p1++) {
+          poly.push(pts[p1][0].toFixed(1) + ',' + pts[p1][1].toFixed(1));
+        }
+        svg.push('<polyline class="th-line" points="' + poly.join(' ') + '"/>');
+      }
+      for (var p2 = 0; p2 < pts.length; p2++) {
+        svg.push('<circle class="th-dot" cx="' + pts[p2][0].toFixed(1) +
+          '" cy="' + pts[p2][1].toFixed(1) + '" r="2.4"/>');
+      }
+      svg.push('</svg>');
+      host.innerHTML = svg.join('');
+    })();
+
+    /* ---------- 备份：导出 / 导入 ----------
+       localStorage 清缓存就没了，导出成一个 JSON 文件是唯一的安全网；
+       换设备、换浏览器也能导回来。 */
+    (function dataTools() {
+      var exportBtn = document.getElementById('export-data');
+      var importInput = document.getElementById('import-data');
+      var tip = document.getElementById('data-tip');
+      if (!exportBtn || !importInput) return;
+
+      var KEYS = [KEY, FEEDBACK_KEY, PROFILE_KEY, SETTINGS_KEY,
+        'jryi.advice.pick', 'jryi.vote', 'jryi.theme', 'jryi.places'];
+
+      exportBtn.addEventListener('click', function () {
+        var pack = { app: '今日宜', version: 1, exportedAt: new Date().toISOString(), data: {} };
+        for (var i = 0; i < KEYS.length; i++) {
+          try {
+            var raw = localStorage.getItem(KEYS[i]);
+            if (raw !== null) pack.data[KEYS[i]] = JSON.parse(raw);
+          } catch (e) { /* 坏数据跳过，别让导出失败 */ }
+        }
+
+        var blob = new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'jinriyi-' + todayKey() + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+
+        if (tip) tip.textContent = '导出了 ' + Object.keys(pack.data).length + ' 项数据，文件应该在下载文件夹里。';
+      });
+
+      importInput.addEventListener('change', function () {
+        var file = importInput.files && importInput.files[0];
+        if (!file) return;
+
+        var reader = new FileReader();
+        reader.onload = function () {
+          var pack = null;
+          try { pack = JSON.parse(String(reader.result)); } catch (e) { pack = null; }
+          if (!pack || !pack.data) {
+            if (tip) tip.textContent = '这个文件读不出记录，确认是不是本应用导出的。';
+            return;
+          }
+          if (!window.confirm('导入会覆盖这台设备上现有的记录，继续吗？')) return;
+          for (var k in pack.data) {
+            if (!pack.data.hasOwnProperty(k)) continue;
+            try { localStorage.setItem(k, JSON.stringify(pack.data[k])); } catch (e) { /* 满了就算了 */ }
+          }
+          location.reload();
+        };
+        reader.readAsText(file);
+      });
+    })();
   }
 
   /* ---------- 个人档案：打开时回填，提交时保存 ---------- */
