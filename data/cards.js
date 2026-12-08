@@ -13,6 +13,7 @@ window.JRYI_CARDS = {
     source: {
       title: '《气象生活指数·穿衣指数》，中国气象局',
       domain: 'cma.gov.cn',
+      url: 'https://www.cma.gov.cn/',        // 证书里只给到站点首页：不编具体文章链接，点得开、也对得上
       fetched: '2026 年 11 月 25 日'
     },
     other: '如果你今天格外觉得冷，也可能只是没吃早饭、或者昨晚没睡够，不一定全是天气。这一条只是可能性，不是结论。'
@@ -24,6 +25,7 @@ window.JRYI_CARDS = {
     source: {
       title: '《中国居民膳食指南（2022）》· 饮食与消化，中国营养学会',
       domain: 'cnsoc.org',
+      url: 'https://www.cnsoc.org/',         // 同上：只给站点首页，不假造文献页地址
       fetched: '2026 年 11 月 25 日'
     },
     other: '也可能只是你这几天睡得少、或者早饭没吃，跟天气没什么关系。湿气重会不会影响肠胃，人和人差别挺大，你可以在打卡里记几天看看。'

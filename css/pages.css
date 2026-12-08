@@ -416,6 +416,43 @@ section[aria-labelledby="advice-title"] article {
   box-shadow: var(--shadow-card);
 }
 
+/* 阶段条：一句话说清现在用的是哪一档建议、还差几次换档。
+   data-stage 决定左边那个小圆点的颜色——大众化是灰的，过渡和贴身才用重点色。 */
+.stage-note {
+  position: relative;
+  margin-block: calc(var(--sp-2) * -1) var(--sp-4);
+  padding-inline-start: 14px;
+  font-size: var(--fs-xs);
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.stage-note::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0.62em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink-2) 50%, transparent);
+}
+
+.stage-note[data-stage="bridge"]::before,
+.stage-note[data-stage="close"]::before {
+  background: var(--accent);
+}
+
+.stage-note a {
+  white-space: nowrap;
+}
+
+/* 知识卡出处最后那行提醒：这一轮的机构名和日期是演示数据 */
+.source-note {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
 section[aria-labelledby="advice-title"] article h3 {
   font-size: var(--fs-h3);
   margin-block-end: var(--sp-2);

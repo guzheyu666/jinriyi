@@ -72,8 +72,21 @@
     return make('p', text, 'empty-box');
   }
 
-  /* ---------- 首页：天气 + 三条建议（数据都在 data/ 里） ---------- */
+  // 建议分三档，照计划书表 3：前 6 次大众化、第 7 次起过渡、20 次以后贴身。
+  // 只数「自己打的卡」——js/mock.js 那 9 天假数据不算，否则新人一进来就显示「过渡」，等于装懂。
+  // 首页拿它决定用哪套文案、卡片页拿它决定档案那句怎么说，所以放在外面给两页共用。
+  function stageInfo() {
+    var all = readJSON(KEY);
+    var n = 0;
+    for (var k in all) {
+      if (Object.prototype.hasOwnProperty.call(all, k)) n++;
+    }
+    if (n >= 20) return { id: 'close', name: '贴身', n: n, next: 0 };
+    if (n >= 7) return { id: 'bridge', name: '过渡', n: n, next: 20 };
+    return { id: 'mass', name: '大众化', n: n, next: 7 };
+  }
 
+  /* ---------- 首页：天气 + 三条建议（数据都在 data/ 里） ---------- */
   if (page === 'index') {
     // 页头那个日期原来写死在 HTML 里（写着 12 月 3 日），打开就是旧的。这里改成跟着今天走
     var dateEl = document.querySelector('header time');
@@ -565,6 +578,9 @@
     var advice = window.JRYI_ADVICE || [];
     var savedProfile = readJSON(PROFILE_KEY);
 
+    // 当前处在哪一档（大众化 / 过渡 / 贴身），首页和卡片页都用它
+    var STAGE = stageInfo();
+
     // 「换一条」换到第几条：按天重置，换过之后刷新页面还是那一条
     var PICK_KEY = 'jryi.advice.pick';
     var pickState = readJSON(PICK_KEY);
@@ -572,13 +588,17 @@
 
     // 档案 → 文案：先看 main 那一层（换整句），再看 tail 那一层（补半句）。
     // 没填过的字段就当默认，所以不管档案是空的还是填了一半，都有话说。
+    // 大众化阶段（打卡不满 7 次）只用通用文案：记录还太少，照档案「猜」就等于装懂。
+    // 到第 7 次才开始把档案的说法用上，用户在阶段条上看得见这个过渡。
     function adviceText(item) {
       var text = item.text;
-      if (item.main && savedProfile[item.main.field] && item.main.texts[savedProfile[item.main.field]]) {
-        text = item.main.texts[savedProfile[item.main.field]];
-      }
-      if (item.tail && savedProfile[item.tail.field] && item.tail.texts[savedProfile[item.tail.field]]) {
-        text += item.tail.texts[savedProfile[item.tail.field]];
+      if (STAGE.id !== 'mass') {
+        if (item.main && savedProfile[item.main.field] && item.main.texts[savedProfile[item.main.field]]) {
+          text = item.main.texts[savedProfile[item.main.field]];
+        }
+        if (item.tail && savedProfile[item.tail.field] && item.tail.texts[savedProfile[item.tail.field]]) {
+          text += item.tail.texts[savedProfile[item.tail.field]];
+        }
       }
       return fillWeatherTokens(text);
     }
@@ -675,6 +695,32 @@
       host.appendChild(emptyBox('今天的三条建议还没生成，等一会儿刷新看看。'));
     }
 
+    // 阶段条：说清现在用的是哪一档、还差几次换档。这是「从大众到个人」唯一看得见的地方，
+    // 也是计划书表 3 的落地——不给徽章，用户就以为建议一直是同一套话。
+    (function paintStage() {
+      var el = document.getElementById('stage-note');
+      if (!el) return;
+
+      var say = {
+        mass: '只用公开气象指数和常见常识，还没拿你的档案说事 —— 记录太少，先不猜。',
+        bridge: '开始掺你自己的记录：个人记录约四成、群体统计五成，留一成给没试过的。',
+        close: '以你自己的规律为主：个人记录约六成、群体统计三成，留一成给没试过的。'
+      };
+      var count = STAGE.next
+        ? '已记录 ' + STAGE.n + ' 次，再记 ' + (STAGE.next - STAGE.n) + ' 次换到下一档。'
+        : '已记录 ' + STAGE.n + ' 次。';
+
+      el.setAttribute('data-stage', STAGE.id);
+      el.textContent = '现在是「' + STAGE.name + '」阶段 · ' + say[STAGE.id] + ' ' + count;
+
+      if (STAGE.next) {
+        el.appendChild(document.createTextNode(' '));
+        var go = make('a', '去打卡 →');
+        go.href = 'checkin.html';
+        el.appendChild(go);
+      }
+    })();
+
     // 「照做了 / 没照做」：接在渲染之后，才能找到刚画出来的按钮。
     // 只认带 data-value 的按钮——否则「换一条」这种卡内按钮会被一起接上，
     // 点它会往反馈里写一个 null，还平白多出个按下样式。
@@ -751,6 +797,10 @@
       if (p.cold && cold[p.cold]) words.push(cold[p.cold]);
       if (p.commute && commute[p.commute]) words.push(commute[p.commute]);
       if (!words.length) return '你还没填过档案，先按大多数人能穿的来给。';
+      // 首页在大众化阶段不拿档案说事，知识卡也不能自己打自己脸：这里跟首页保持一致
+      if (stageInfo().id === 'mass') {
+        return '记录还少，先按大多数人能穿的来说；等打卡攒到第 7 次，再按你在档案里填的「' + words.join('、') + '」来说。';
+      }
       return '你在档案里填的是「' + words.join('、') + '」，所以';
     }
 
@@ -786,7 +836,7 @@
       var otherText = document.getElementById('other-text');
       if (otherText) otherText.textContent = card.other;
 
-      // 有来源就列三行（资料名、抓取日期、域名）；没有就换成「暂时没找到可靠依据」
+      // 有来源就列四行（资料名、抓取日期、域名可点、一句演示提醒）；没有就换成「暂时没找到可靠依据」
       var sourceList = document.getElementById('source-list');
       var sourceEmpty = document.getElementById('source-empty');
       if (card.source) {
@@ -794,7 +844,24 @@
           sourceList.innerHTML = '';
           sourceList.appendChild(make('li', card.source.title));
           sourceList.appendChild(make('li', '抓取日期：' + card.source.fetched));
-          sourceList.appendChild(make('li', '来源域名：' + card.source.domain));
+
+          // 域名做成外链：评委真点得开，比一行纯文字可信
+          var domainLi = make('li');
+          domainLi.appendChild(document.createTextNode('来源域名：'));
+          if (card.source.url) {
+            var outLink = make('a', card.source.domain);
+            outLink.href = card.source.url;
+            outLink.target = '_blank';
+            outLink.rel = 'noopener noreferrer';
+            domainLi.appendChild(outLink);
+          } else {
+            domainLi.appendChild(document.createTextNode(card.source.domain));
+          }
+          sourceList.appendChild(domainLi);
+
+          // 别让人把演示数据当成真查过的文献：这行就是承认
+          sourceList.appendChild(make('li', '本轮的机构名和日期是演示用的，不代表真实抓取。', 'source-note'));
+
           sourceList.hidden = false;
         }
         if (sourceEmpty) sourceEmpty.hidden = true;

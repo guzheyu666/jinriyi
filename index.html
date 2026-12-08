@@ -95,6 +95,9 @@
     <!-- 三条建议：由 render.js 从 data/advice.js 读进来，每条画成一个 article -->
     <section aria-labelledby="advice-title">
       <h2 id="advice-title">今天适合这样过</h2>
+      <!-- 阶段条：按「自己打了多少次卡」说明现在用的是哪一档建议。
+           文案和 data-stage 都由 render.js 填，没打过卡时是「大众化」。 -->
+      <p id="stage-note" class="stage-note"></p>
       <div id="advice-list"></div>
     </section>
 
