@@ -49,7 +49,7 @@ css/   base.css（重置 + 颜色变量 + 字号）  layout.css（页头/导航/
 js/    render.js（渲染与交互）  nav.js（导航高亮与返回）  weather-api.js（取天气）  mock.js（假打卡）
 data/  weather.js  advice.js  cards.js  regions.js
 img/   favicon.svg
-docs/  README.md  screenshots/  学习记录.md  讲解要点.md  部署与重构清单.md
+docs/  README.md  screenshots/  学习记录.md  讲解要点.md  代码地图.md  部署与重构清单.md
 ```
 
 ## 几个设计上的约定
