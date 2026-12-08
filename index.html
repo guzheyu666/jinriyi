@@ -33,9 +33,12 @@
 
   <main>
 
-    <!-- 第一次进来（没填过城市、也没定位过）：弹窗问位置，别默认拿一个城市的天气糊弄 -->
+    <!-- 第一次进来（没填过城市、也没定位过、也没跳过）：走一遍信息调查，
+         四步：位置 → 身体 → 吃喝作息 → 习惯与心情。填完直接变成「过渡」之前该有的档案，
+         不想填可以跳过，跳过之后不再弹。
+         为什么放在这里而不是新开一页：第一次进来的人只有一次耐心，多跳一页就掉一半。 -->
     <section id="first-visit" class="modal-mask" role="dialog" aria-modal="true" aria-labelledby="first-visit-title" hidden>
-      <div class="modal-card">
+      <div class="modal-card modal-card--wide">
         <!-- IP 形象：一朵带眼睛的小云。只在「还没有内容」的地方露脸，不抢正事 -->
         <svg class="mascot" viewBox="0 0 96 96" aria-hidden="true">
           <g fill="var(--accent-soft)">
@@ -49,12 +52,103 @@
           </g>
           <path d="M45 68q4.5 3.6 9 0" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round" fill="none"/>
         </svg>
-        <h2 id="first-visit-title">先告诉我你在哪</h2>
-        <p>天气要按你所在的城市查，填一次就够了。</p>
-        <p class="modal-actions">
-          <button type="button" id="first-locate" class="primary">用当前位置</button>
-          <a href="settings.html">手动选城市 →</a>
-        </p>
+
+        <h2 id="first-visit-title">先花一分钟，让建议像说给你听的</h2>
+        <p class="ob-progress"><span id="ob-step-no">1</span> / 4 · <span id="ob-step-name">你在哪</span></p>
+
+        <form id="ob-form" action="#" method="post">
+
+          <!-- 第一步：位置 -->
+          <div class="ob-step" data-step="1">
+            <p class="ob-q">你在哪个城市</p>
+            <p>
+              <input type="text" id="ob-city" name="city" placeholder="比如：杭州" autocomplete="off">
+            </p>
+            <p>
+              <input type="text" id="ob-district" name="district" placeholder="区县（可选，填了更准）" autocomplete="off">
+            </p>
+            <p>
+              <button type="button" id="ob-locate">用当前位置</button>
+            </p>
+            <p id="ob-locate-tip" class="ob-tip" hidden>没拿到位置（可能拒绝了授权）。上面手动填城市也一样。</p>
+          </div>
+
+          <!-- 第二步：身体 -->
+          <div class="ob-step" data-step="2" hidden>
+            <p class="ob-q">你比同学怕冷吗</p>
+            <p>
+              <select id="ob-cold" name="cold">
+                <option value="very">很怕冷，别人穿短袖我还想加外套</option>
+                <option value="soso" selected>一般，跟大多数人差不多</option>
+                <option value="warm">不太怕冷，我总比别人少穿一件</option>
+              </select>
+            </p>
+            <p class="ob-q">怎么上下学</p>
+            <p class="chips">
+              <label class="chip"><input type="radio" name="commute" value="walk" checked><span>走路</span></label>
+              <label class="chip"><input type="radio" name="commute" value="bike"><span>骑车或电动车</span></label>
+              <label class="chip"><input type="radio" name="commute" value="bus"><span>公交地铁</span></label>
+            </p>
+            <p class="ob-q">住校还是走读</p>
+            <p class="chips">
+              <label class="chip"><input type="radio" name="live" value="dorm" checked><span>住校</span></label>
+              <label class="chip"><input type="radio" name="live" value="walk"><span>走读，每天要赶路</span></label>
+            </p>
+          </div>
+
+          <!-- 第三步：吃喝与作息 -->
+          <div class="ob-step" data-step="3" hidden>
+            <p class="ob-q">肠胃怎么样</p>
+            <p class="chips">
+              <label class="chip"><input type="radio" name="stomach" value="ok" checked><span>吃什么都行</span></label>
+              <label class="chip"><input type="radio" name="stomach" value="weak"><span>肠胃弱</span></label>
+              <label class="chip"><input type="radio" name="stomach" value="spicy"><span>能吃辣</span></label>
+            </p>
+            <p class="ob-q">有没有忌口</p>
+            <p class="chips">
+              <label class="chip"><input type="radio" name="diet" value="none" checked><span>没有</span></label>
+              <label class="chip"><input type="radio" name="diet" value="veg"><span>素食</span></label>
+              <label class="chip"><input type="radio" name="diet" value="halal"><span>清真</span></label>
+              <label class="chip"><input type="radio" name="diet" value="nofish"><span>不吃海鲜</span></label>
+            </p>
+            <p class="ob-q">平时几点睡</p>
+            <p>
+              <select id="ob-sleep" name="sleep">
+                <option value="early">11 点前</option>
+                <option value="normal" selected>11 点到 1 点</option>
+                <option value="late">1 点以后</option>
+              </select>
+            </p>
+          </div>
+
+          <!-- 第四步：习惯与心情 -->
+          <div class="ob-step" data-step="4" hidden>
+            <p class="ob-q">运动习惯</p>
+            <p class="chips">
+              <label class="chip"><input type="radio" name="exercise" value="none" checked><span>基本不动</span></label>
+              <label class="chip"><input type="radio" name="exercise" value="light"><span>一周一两次</span></label>
+              <label class="chip"><input type="radio" name="exercise" value="high"><span>一周三次以上</span></label>
+            </p>
+            <p class="ob-q">皮肤</p>
+            <p class="chips">
+              <label class="chip"><input type="radio" name="skin" value="oily" checked><span>偏油</span></label>
+              <label class="chip"><input type="radio" name="skin" value="dry"><span>偏干</span></label>
+              <label class="chip"><input type="radio" name="skin" value="hot"><span>容易上火</span></label>
+            </p>
+            <p class="ob-q">连着几天不见太阳，你怎么样</p>
+            <p class="chips">
+              <label class="chip"><input type="radio" name="sun" value="hate" checked><span>会闷</span></label>
+              <label class="chip"><input type="radio" name="sun" value="like"><span>反而清净</span></label>
+              <label class="chip"><input type="radio" name="sun" value="na"><span>说不好</span></label>
+            </p>
+          </div>
+
+          <p class="ob-actions">
+            <button type="button" id="ob-prev" hidden>上一步</button>
+            <button type="submit" id="ob-next" class="primary">下一步</button>
+            <button type="button" id="ob-skip">跳过，先看看</button>
+          </p>
+        </form>
       </div>
     </section>
 

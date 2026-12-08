@@ -98,6 +98,68 @@
   box-shadow: var(--shadow-card);
 }
 
+/* 首次调查表比普通弹窗宽一点、也允许长到滚动：四步里最后一步有三个问题，
+   挤在 360 宽里会变成一列很长的胶囊 */
+.modal-card--wide {
+  max-width: 420px;
+  max-height: min(86vh, 720px);
+  overflow-y: auto;
+}
+
+/* 步骤进度：「2 / 4 · 吃喝与作息」 */
+.ob-progress {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+  letter-spacing: 0.04em;
+}
+
+/* 每一步里的问题标题：比正文重一点，和选项拉开层次 */
+.ob-q {
+  margin-block: var(--sp-4) var(--sp-2);
+  font-size: var(--fs-s);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ob-step > .ob-q:first-child { margin-block-start: var(--sp-2); }
+
+/* 底部三个按钮：左边「上一步 / 跳过」，右边主按钮。
+   注意要显式把 button 的宽度收回来——全局给 type="submit" 写了占满一行，
+   那套规则是给普通表单用的，弹窗里会让三个按钮各占一行。 */
+/* 底部三个按钮：左边「上一步 / 跳过」，右边主按钮，一行放得下。
+   这里必须比 `form > p:last-child`（普通表单那一行，带 flex-wrap: wrap）更具体，
+   否则三个按钮会被折成两三行。 */
+.modal-card .ob-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-block-start: var(--sp-5);
+}
+
+.modal-card .ob-actions button {
+  width: auto;
+  font-size: var(--fs-s);
+  padding-inline: var(--sp-3);
+  white-space: nowrap;
+}
+
+/* 三个按钮各自按内容宽度排，别被「表单最后一个 p 里的提交按钮占满一行」那条规则带走 */
+#ob-prev,
+#ob-skip,
+#ob-next { flex: 0 0 auto; }
+
+#ob-prev { order: 1; }
+#ob-skip { order: 2; border-color: transparent; color: var(--ink-2); padding-inline: var(--sp-2); }
+#ob-next { order: 3; margin-inline-start: auto; border-radius: 999px; min-height: 44px; }
+
+#ob-skip:hover { color: var(--ink); border-color: var(--line); }
+
+.ob-tip {
+  font-size: var(--fs-xs);
+  color: var(--accent);
+}
+
 .modal-card h2 {
   font-size: var(--fs-h3);
   margin-block-end: var(--sp-2);

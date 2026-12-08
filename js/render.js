@@ -9,6 +9,7 @@
   var FEEDBACK_KEY = 'jryi.feedback';
   var PROFILE_KEY = 'jryi.profile';
   var SETTINGS_KEY = 'jryi.settings';
+  var ONBOARD_KEY = 'jryi.onboarded';     // 第一次进来的调查表：填完或跳过都记一笔，之后不再弹
   var MOOD = { 1: '很糟', 2: '不太好', 3: '一般', 4: '还不错', 5: '很好' };
   // 打卡页那些值 → 给人看的说法。简报里要把 head 翻译回「头沉、犯困」
   var BODY = { head: '头沉、犯困', stomach: '肠胃不舒服', skin: '出油或皮肤发紧', sleep: '没睡好' };
@@ -33,6 +34,15 @@
     } catch (e) {
       // 浏览器禁用了本地存储时，至少别让页面崩掉
       console.warn('存不进去：', e);
+    }
+  }
+
+  // 第一次进来的调查表处理过没有（填完或跳过都算处理过）
+  function hasOnboarded() {
+    try {
+      return localStorage.getItem(ONBOARD_KEY) === '1';
+    } catch (e) {
+      return false;
     }
   }
 
@@ -233,23 +243,115 @@
       ? ((savedSettings.city || '').trim() || '当前位置')
       : ((savedSettings.city || '').trim() || weather.city || '杭州');
 
-    // 第一次进来：没城市、没定位、也没缓存过天气 —— 先问位置，别默认拿杭州糊弄
-    (function firstVisit() {
+    // 第一次进来：没城市、没定位、没缓存过天气、也没点过「跳过」—— 走一遍信息调查表。
+    // 四步：位置 → 身体 → 吃喝作息 → 习惯与心情。填完写进档案，跳过就记一个标记不再打扰。
+    (function onboarding() {
       var box = document.getElementById('first-visit');
-      if (!box) return;
+      var form = document.getElementById('ob-form');
+      if (!box || !form) return;
+
       if (savedSettings.city || useCoords) return;
+      if (hasOnboarded()) return;
 
       var cache = null;
       try { cache = localStorage.getItem(WEATHER_CACHE + cityForWeather); } catch (e) { cache = null; }
       if (cache) return;
 
-      box.hidden = false;
+      var steps = form.querySelectorAll('.ob-step');
+      var stepNames = ['你在哪', '你的身体', '吃喝与作息', '习惯与心情'];
+      var stepNo = document.getElementById('ob-step-no');
+      var stepName = document.getElementById('ob-step-name');
+      var prevBtn = document.getElementById('ob-prev');
+      var nextBtn = document.getElementById('ob-next');
+      var skipBtn = document.getElementById('ob-skip');
+      var total = steps.length;
+      var cur = 1;
 
-      var btn = document.getElementById('first-locate');
-      if (btn && 'geolocation' in navigator) {
-        btn.addEventListener('click', function () {
-          btn.disabled = true;
-          btn.textContent = '正在定位…';
+      function paint() {
+        for (var i = 0; i < total; i++) {
+          steps[i].hidden = Number(steps[i].getAttribute('data-step')) !== cur;
+        }
+        if (stepNo) stepNo.textContent = String(cur);
+        if (stepName) stepName.textContent = stepNames[cur - 1] || '';
+        if (prevBtn) prevBtn.hidden = cur === 1;
+        if (nextBtn) nextBtn.textContent = cur === total ? '完成，看今天的建议' : '下一步';
+        // 每换一步，把焦点移到这一步第一个能填的东西上，键盘用户不用自己找
+        var firstInput = steps[cur - 1].querySelector('input, select');
+        if (firstInput) firstInput.focus();
+      }
+
+      function done() {
+        localStorage.setItem(ONBOARD_KEY, '1');
+        location.reload();
+      }
+
+      function collectProfile() {
+        var p = {};
+        var selectFields = ['cold', 'sleep'];
+        for (var i = 0; i < selectFields.length; i++) {
+          var sel = form.querySelector('select[name="' + selectFields[i] + '"]');
+          if (sel) p[selectFields[i]] = sel.value;
+        }
+        var radioFields = ['commute', 'live', 'stomach', 'diet', 'exercise', 'skin', 'sun'];
+        for (var j = 0; j < radioFields.length; j++) {
+          var v = checkedValue(form, radioFields[j]);
+          if (v) p[radioFields[j]] = v;
+        }
+        return p;
+      }
+
+      function saveSettings() {
+        var cityEl = document.getElementById('ob-city');
+        var districtEl = document.getElementById('ob-district');
+        var city = cityEl ? cityEl.value.trim() : '';
+        var district = districtEl ? districtEl.value.trim() : '';
+        if (!city) return false;
+        var st = readJSON(SETTINGS_KEY);
+        st.city = city;
+        st.district = district;
+        st.useCoords = false;
+        delete st.lat;
+        delete st.lon;
+        if (!st.way) st.way = 'in';
+        if (!st.time) st.time = '07:30';
+        writeJSON(SETTINGS_KEY, st);
+        return true;
+      }
+
+      box.hidden = false;
+      paint();
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (cur < total) {
+          cur += 1;
+          paint();
+          return;
+        }
+        writeJSON(PROFILE_KEY, collectProfile());
+        saveSettings();
+        done();
+      });
+
+      if (prevBtn) {
+        prevBtn.addEventListener('click', function () {
+          if (cur > 1) { cur -= 1; paint(); }
+        });
+      }
+
+      if (skipBtn) {
+        skipBtn.addEventListener('click', function () {
+          localStorage.setItem(ONBOARD_KEY, '1');
+          box.hidden = true;
+        });
+      }
+
+      // 「用当前位置」：拿到坐标就存起来，直接重载（定位比手填城市准）
+      var locBtn = document.getElementById('ob-locate');
+      if (locBtn && 'geolocation' in navigator) {
+        locBtn.addEventListener('click', function () {
+          locBtn.disabled = true;
+          locBtn.textContent = '正在定位…';
           navigator.geolocation.getCurrentPosition(
             function (pos) {
               var st = readJSON(SETTINGS_KEY);
@@ -261,18 +363,20 @@
               if (!st.way) st.way = 'in';
               if (!st.time) st.time = '07:30';
               writeJSON(SETTINGS_KEY, st);
-              location.reload();
+              // 位置拿到了也把这一路的答案存下来，别让人重填
+              writeJSON(PROFILE_KEY, collectProfile());
+              done();
             },
             function () {
-              btn.disabled = false;
-              btn.textContent = '用当前位置';
-              var p = box.querySelector('p');
-              if (p) p.textContent = '没拿到位置（可能拒绝了授权）。点右边手动选城市也一样。';
+              locBtn.disabled = false;
+              locBtn.textContent = '用当前位置';
+              var tip = document.getElementById('ob-locate-tip');
+              if (tip) tip.hidden = false;
             }
           );
         });
-      } else if (btn) {
-        btn.hidden = true;
+      } else if (locBtn) {
+        locBtn.hidden = true;
       }
     })();
 
