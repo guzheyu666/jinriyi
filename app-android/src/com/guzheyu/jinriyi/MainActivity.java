@@ -1,8 +1,11 @@
 package com.guzheyu.jinriyi;
 
 import android.app.Activity;
+import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
+import android.view.WindowInsets;
 import android.webkit.GeolocationPermissions;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -36,7 +39,11 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        // 状态栏 / 手势条的底色和图标颜色，跟着页面是浅色还是深色走
+        applyBars(false);
+
         web = new WebView(this);
+        web.setBackgroundColor(Color.parseColor("#F6F7F5"));
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);      // localStorage / sessionStorage 必须打开
@@ -45,6 +52,21 @@ public class MainActivity extends Activity {
         s.setSupportZoom(false);
         s.setUseWideViewPort(true);
         s.setLoadWithOverviewMode(true);
+
+        // 内容不要顶到状态栏下面，也不要被底部手势条压住。
+        // 用 insets 读真实高度，比写死 24dp 靠谱（刘海屏、平板、手势导航都不一样）。
+        web.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+                    v.setPadding(0, bars.top, 0, bars.bottom);
+                } else {
+                    v.setPadding(0, insets.getSystemWindowInsetTop(), 0, insets.getSystemWindowInsetBottom());
+                }
+                return insets;
+            }
+        });
 
         web.setWebViewClient(new LocalClient());
         web.setWebChromeClient(new WebChromeClient() {
@@ -74,7 +96,45 @@ public class MainActivity extends Activity {
         }
     }
 
+    /**
+     * 状态栏 / 手势条：底色取页面底色，图标反着来。
+     * 浅色页面 → 米白底 + 深色图标；深色页面 → 墨绿底 + 白色图标。
+     * （之前用系统默认的深色半透明栏 + 白图标，压在米白页面上又脏又挤。）
+     */
+    private void applyBars(boolean dark) {
+        if (Build.VERSION.SDK_INT < 21) return;
+
+        int barColor = Color.parseColor(dark ? "#101917" : "#F6F7F5");
+        getWindow().setStatusBarColor(barColor);
+        getWindow().setNavigationBarColor(barColor);
+
+        int flags = 0;
+        if (!dark) {
+            if (Build.VERSION.SDK_INT >= 23) {
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;       // 深色图标
+            }
+            if (Build.VERSION.SDK_INT >= 26) {
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            }
+        }
+        getWindow().getDecorView().setSystemUiVisibility(flags);
+    }
+
     private class LocalClient extends WebViewClient {
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            super.onPageFinished(view, url);
+            // 页面渲染完再看一眼当前是浅色还是深色，把状态栏/手势条对齐
+            view.evaluateJavascript(
+                    "document.documentElement.getAttribute('data-theme')||''",
+                    new android.webkit.ValueCallback<String>() {
+                        @Override
+                        public void onReceiveValue(String value) {
+                            applyBars(value != null && value.contains("dark"));
+                        }
+                    });
+        }
 
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {

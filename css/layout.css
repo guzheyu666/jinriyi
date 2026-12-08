@@ -44,19 +44,23 @@ nav ul {
   display: flex;
   justify-content: space-between;
   gap: var(--sp-1);
+  padding-inline: var(--sp-2);   /* 两端各留一点，别让第一个/最后一个贴到屏幕边 */
 }
 
 nav a {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--sp-1);
-  padding: var(--sp-2) var(--sp-1);
-  font-size: var(--fs-s);
+  gap: 2px;
+  padding: var(--sp-2) 2px;
+  /* 五个入口、最长的标签四个字，14px 在 411dp 宽的机器上会挤成一排 —— 手机这一档先用 12px */
+  font-size: var(--fs-xs);
   color: var(--ink-2);
   border: 0;
   text-align: center;
   white-space: nowrap;
+  flex: 1 1 0;                   /* 五个均分宽度，字号一致 */
+  min-width: 0;
 }
 
 /* 当前页：不是加下划线，而是给这一项铺一个淡淡的底，像一个「被按住」的胶囊 */
@@ -265,9 +269,9 @@ footer p { margin-block: var(--sp-1); }
     border-bottom: 1px solid var(--line);
   }
 
-  nav ul { justify-content: flex-start; gap: var(--sp-2); }
+  nav ul { justify-content: flex-start; gap: var(--sp-2); padding-inline: 0; }
 
-  nav a { padding-inline: var(--sp-3); }
+  nav a { padding-inline: var(--sp-3); font-size: var(--fs-s); flex: 0 0 auto; }
 
   main { padding-bottom: var(--sp-6); }
 }
