@@ -33,11 +33,22 @@ import java.io.InputStream;
 public class MainActivity extends Activity {
 
     private static final String HOST = "app.local";
+    private static final String APP_VERSION = "1.4";
     private WebView web;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // 明确不要「内容画到系统栏底下」：Android 11+ 用 setDecorFitsSystemWindows，
+        // 更老的清除 LAYOUT_FULLSCREEN。这样系统自己把内容让到状态栏/手势条里面，
+        // 比在 WebView 上手算 padding 可靠（不同机型、刘海屏、手势导航都不一样）。
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(true);
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        }
 
         // 状态栏 / 手势条的底色和图标颜色，跟着页面是浅色还是深色走
         applyBars(false);
@@ -54,16 +65,21 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
 
         // 内容不要顶到状态栏下面，也不要被底部手势条压住。
-        // 用 insets 读真实高度，比写死 24dp 靠谱（刘海屏、平板、手势导航都不一样）。
+        // 正常情况下上面那句 setDecorFitsSystemWindows(true) 已经让系统处理了，
+        // 这里再兜一次底：万一某台机器仍然下发非零 insets，就补上对应的留白。
         web.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override
             public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                int top = 0, bottom = 0;
                 if (Build.VERSION.SDK_INT >= 30) {
                     android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
-                    v.setPadding(0, bars.top, 0, bars.bottom);
+                    top = bars.top;
+                    bottom = bars.bottom;
                 } else {
-                    v.setPadding(0, insets.getSystemWindowInsetTop(), 0, insets.getSystemWindowInsetBottom());
+                    top = insets.getSystemWindowInsetTop();
+                    bottom = insets.getSystemWindowInsetBottom();
                 }
+                v.setPadding(0, top, 0, bottom);
                 return insets;
             }
         });
@@ -155,8 +171,11 @@ public class MainActivity extends Activity {
                 if ("text/html".equals(mime)) {
                     String html = readAll(in);
                     in.close();
+                    // 1) <html data-app="1.4">：页面靠这个知道自己在 App 里，并显示版本号
+                    // 2) 没选过外观就设浅色（和设计稿一致），之后用户在设置里切就以他的为准
                     html = html.replace("<html lang=\"zh-CN\">",
-                            "<html lang=\"zh-CN\"><script>try{if(!localStorage.getItem('jryi.theme'))"
+                            "<html lang=\"zh-CN\" data-app=\"" + APP_VERSION + "\">"
+                                    + "<script>try{if(!localStorage.getItem('jryi.theme'))"
                                     + "localStorage.setItem('jryi.theme','light')}catch(e){}</script>");
                     return new WebResourceResponse(mime, "utf-8",
                             new ByteArrayInputStream(html.getBytes("UTF-8")));

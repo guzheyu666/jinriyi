@@ -29,7 +29,18 @@
     });
   }
 
-  // 3) 注册 Service Worker：装到主屏幕之后能全屏打开，断网也能看。
+  // 3) 在 App 里（<html data-app="1.4">）往页脚补一个版本号。
+  // 用途很实际：装完之后一眼就能确认「我装的到底是哪一版」，不用靠感觉。
+  var appVersion = document.documentElement.getAttribute('data-app');
+  if (appVersion) {
+    var footParas = document.querySelectorAll('footer p');
+    if (footParas.length) {
+      var lastPara = footParas[footParas.length - 1];
+      lastPara.textContent = lastPara.textContent + ' · App ' + appVersion;
+    }
+  }
+
+  // 4) 注册 Service Worker：装到主屏幕之后能全屏打开，断网也能看。
   // 需要 https 或者 localhost；用 file:// 双击打开时 register 会失败，静默跳过就行。
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', function () {
