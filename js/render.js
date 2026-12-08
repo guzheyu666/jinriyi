@@ -706,6 +706,19 @@
         bridge: '开始掺你自己的记录：个人记录约四成、群体统计五成，留一成给没试过的。',
         close: '以你自己的规律为主：个人记录约六成、群体统计三成，留一成给没试过的。'
       };
+
+      // 一次都没打过卡：直接说清「记录页里那 9 天是示例数据」，
+      // 否则首页写「已记录 0 次」、记录页却有 9 天，自己跟自己打架
+      if (STAGE.n === 0) {
+        el.setAttribute('data-stage', 'mass');
+        el.textContent = '还没打过卡，记录页里那 9 天是示例数据 · 打卡满 7 次，才开始按你的档案说事。';
+        el.appendChild(document.createTextNode(' '));
+        var go0 = make('a', '去打卡 →');
+        go0.href = 'checkin.html';
+        el.appendChild(go0);
+        return;
+      }
+
       var count = STAGE.next
         ? '已记录 ' + STAGE.n + ' 次，再记 ' + (STAGE.next - STAGE.n) + ' 次换到下一档。'
         : '已记录 ' + STAGE.n + ' 次。';
