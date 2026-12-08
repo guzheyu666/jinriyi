@@ -6,6 +6,9 @@
 @view-transition { navigation: auto; }
 
 :root {
+  /* 让浏览器原生的控件（时间选择、下拉、滚动条）也跟着主题走 */
+  color-scheme: light;
+
   /* 颜色：冷灰绿纸面 + 暖黄一点光，跟「阴天也安静」的调子对齐。
      试过把背景压成近白，结果页面立刻变平——氛围是这套界面的记忆点，别为了「干净」把它删掉。 */
   --bg: #a6c3b8;                          /* 兜底底色，渐变没铺到的地方用它 */
@@ -70,25 +73,30 @@
 
 /* 深色模式：只换颜色变量，结构一行不动。
    晚上九十点用的人不少，白底刺眼；系统是深色主题时自动跟上。 */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #101917;
-    --bg-top: #1d2a26;
-    --bg-mid: #18241f;
-    --bg-low: #141d1a;
-    --bg-bottom: #101815;
-    --glow: rgba(233, 176, 106, 0.16);
-    --haze: rgba(255, 255, 255, 0.05);
-    --shade: rgba(0, 0, 0, 0.45);
-    --vignette: rgba(0, 0, 0, 0.55);
-    --surface: #1b2522;
-    --card-bg: rgba(255, 255, 255, 0.07);
-    --ink: #e9efec;
-    --ink-2: #a4b2ac;
-    --line: #32413c;
-    --accent: #e6a860;          /* 深底上要用亮一点的橙，深橙看不清 */
-    --accent-soft: #3a2e1c;
-  }
+/* 深色模式：只换颜色变量，结构一行不动。
+   触发条件从「系统偏好」改成 <html data-theme="dark">：
+   · 系统偏好由页面顶部那段小脚本读一次，再写到 data-theme 上；
+   · 这样用户能在设置里手动选「浅色 / 深色 / 跟随系统」，不用改系统设置；
+   · 安卓 App 里也走同一套（App 默认给浅色，和设计稿一致）。 */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #101917;
+  --bg-top: #1d2a26;
+  --bg-mid: #18241f;
+  --bg-low: #141d1a;
+  --bg-bottom: #101815;
+  --glow: rgba(233, 176, 106, 0.16);
+  --haze: rgba(255, 255, 255, 0.05);
+  --shade: rgba(0, 0, 0, 0.45);
+  --vignette: rgba(0, 0, 0, 0.55);
+  --surface: #1b2522;
+  --card-bg: rgba(255, 255, 255, 0.07);
+  --ink: #e9efec;
+  --ink-2: #a4b2ac;
+  --line: #32413c;
+  --accent: #e6a860;          /* 深底上要用亮一点的橙，深橙看不清 */
+  --accent-soft: #3a2e1c;
 }
 
 /* 重置：浏览器默认的边距各不相同，先抹平 */

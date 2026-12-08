@@ -1606,6 +1606,14 @@
       var districtText = sForm.querySelector('#district-text');
       var savedSettings = readJSON(SETTINGS_KEY);
 
+      // 外观：页面顶部那段脚本已经把 data-theme 写上去了，这里只是把选项回填到表单
+      (function paintTheme() {
+        var saved = 'auto';
+        try { saved = localStorage.getItem('jryi.theme') || 'auto'; } catch (e) {}
+        var chip = sForm.querySelector('input[name="theme"][value="' + saved + '"]');
+        if (chip) chip.checked = true;
+      })();
+
       // 城市 → 区县表。data/regions.js 里没有这个城市（比如国外），就退回手打
       function districtsOf(city) {
         var table = window.JRYI_REGIONS || {};
@@ -1762,6 +1770,16 @@
         }
         writeJSON(SETTINGS_KEY, saved);
         rememberPlace(saved.city, saved.district);
+
+        // 外观：存一份到独立的键（页面顶部脚本读的就是它），变了就刷新一次让整站换色
+        var themeBefore = 'auto';
+        try { themeBefore = localStorage.getItem('jryi.theme') || 'auto'; } catch (e) {}
+        var themeNow = checkedValue(sForm, 'theme') || 'auto';
+        if (themeNow !== themeBefore) {
+          try { localStorage.setItem('jryi.theme', themeNow); } catch (e) {}
+          location.reload();
+          return;
+        }
 
         // 选了「浏览器通知」就顺便问一次权限；用户拒绝也不影响页面里的那条提醒
         if (saved.way === 'push' && 'Notification' in window && Notification.permission === 'default') {

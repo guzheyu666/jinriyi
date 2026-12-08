@@ -11,6 +11,8 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -86,10 +88,33 @@ public class MainActivity extends Activity {
             }
             try {
                 InputStream in = MainActivity.this.getAssets().open("www" + path);
-                return new WebResourceResponse(mimeOf(path), "utf-8", in);
+                String mime = mimeOf(path);
+
+                // HTML 里塞一句：App 默认浅色（和设计稿一致）。
+                // 只在用户还没选过外观时生效，之后在设置里切换就不再被覆盖。
+                if ("text/html".equals(mime)) {
+                    String html = readAll(in);
+                    in.close();
+                    html = html.replace("<html lang=\"zh-CN\">",
+                            "<html lang=\"zh-CN\"><script>try{if(!localStorage.getItem('jryi.theme'))"
+                                    + "localStorage.setItem('jryi.theme','light')}catch(e){}</script>");
+                    return new WebResourceResponse(mime, "utf-8",
+                            new ByteArrayInputStream(html.getBytes("UTF-8")));
+                }
+                return new WebResourceResponse(mime, "utf-8", in);
             } catch (IOException e) {
                 return null;               // 找不到就让 WebView 给 404
             }
+        }
+
+        private String readAll(InputStream in) throws IOException {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+            }
+            return new String(out.toByteArray(), "UTF-8");
         }
 
         @Override
