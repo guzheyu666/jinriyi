@@ -105,6 +105,32 @@
     return { id: 'mass', name: '大众化', n: n, next: 7 };
   }
 
+  // 档案 → 一组人话短语。首页的 {profile} 占位符、知识卡里「你在档案里填的是…」都用它，
+  // 免得两处各维护一份映射表。档案没填的字段自然就不出现。
+  function profileSummary(p) {
+    p = p || {};
+    var cold = { very: '很怕冷', soso: '一般怕冷', warm: '不太怕冷' };
+    var commute = { walk: '走路上下学', bike: '骑电动车', bus: '坐公交地铁' };
+    var diet = { veg: '素食', halal: '清真', nofish: '不吃海鲜' };
+    var exercise = { none: '基本不运动', light: '一周动一两次', high: '一周动三次以上' };
+    var words = [];
+
+    if (cold[p.cold]) words.push(cold[p.cold]);
+    if (commute[p.commute]) words.push(commute[p.commute]);
+    if (p.live === 'walk') words.push('走读要赶路');
+    if (p.stomach === 'weak') words.push('肠胃偏弱');
+    if (p.stomach === 'spicy') words.push('能吃辣');
+    if (diet[p.diet]) words.push(diet[p.diet]);
+    if (p.skin === 'oily') words.push('皮肤偏油');
+    if (p.skin === 'dry') words.push('皮肤偏干');
+    if (p.sleep === 'late') words.push('睡得晚');
+    if (exercise[p.exercise]) words.push(exercise[p.exercise]);
+    if (p.sun === 'like') words.push('阴天反而清净');
+    if (p.sun === 'hate') words.push('阴天容易闷');
+
+    return words;
+  }
+
   /* ---------- 首页：天气 + 三条建议（数据都在 data/ 里） ---------- */
   if (page === 'index') {
     // 页头那个日期原来写死在 HTML 里（写着 12 月 3 日），打开就是旧的。这里改成跟着今天走
@@ -619,6 +645,17 @@
       } else {
         el.textContent = '今天天气还算平稳，按平时的节奏来就行。';
       }
+
+      // 档案里的「连着几天不见太阳你怎么样」：只在阴雨雪这些日照少的日子补一句。
+      // 这是这个产品最想改的一点 —— 不预设「阴天心情就差」，怎么反应由用户自己说了算。
+      var sunMood = readJSON(PROFILE_KEY).sun;
+      var lowSun = skyOf((lastWeather || {}).condition || '') !== 'sunny';
+      if (lastWeather && lowSun && (sunMood === 'like' || sunMood === 'hate')) {
+        var extra = sunMood === 'like'
+          ? '你说过阴天反而清净——今天可以把节奏放慢一点，留一段没人打扰的时间。'
+          : '你填过连着阴天会闷，中午出去走十分钟，哪怕只是绕着楼走两圈。';
+        el.textContent += ' ' + extra;
+      }
     }
 
     // 首屏先画手上有的东西，顺序是：上次的真实天气 → 骨架（知道城市、还没有数据）→ 模拟数据。
@@ -682,8 +719,13 @@
         if (item.main && savedProfile[item.main.field] && item.main.texts[savedProfile[item.main.field]]) {
           text = item.main.texts[savedProfile[item.main.field]];
         }
-        if (item.tail && savedProfile[item.tail.field] && item.tail.texts[savedProfile[item.tail.field]]) {
-          text += item.tail.texts[savedProfile[item.tail.field]];
+        // tail 和 tail2 是按两个不同字段往后补的话，可以同时生效
+        var tails = [item.tail, item.tail2];
+        for (var ti = 0; ti < tails.length; ti++) {
+          var t = tails[ti];
+          if (t && savedProfile[t.field] && t.texts[savedProfile[t.field]]) {
+            text += t.texts[savedProfile[t.field]];
+          }
         }
       }
       return fillWeatherTokens(text);
@@ -691,16 +733,7 @@
 
     // 文案里的 {temp}、{wind}、{profile} 换成当天真实的天气和用户档案
     function profileWords() {
-      var p = savedProfile || {};
-      var cold = { very: '很怕冷', soso: '一般怕冷', warm: '不太怕冷' };
-      var commute = { walk: '走路上下学', bike: '骑电动车', bus: '坐公交地铁' };
-      var words = [];
-      if (cold[p.cold]) words.push(cold[p.cold]);
-      if (commute[p.commute]) words.push(commute[p.commute]);
-      if (p.stomach === 'weak') words.push('肠胃偏弱');
-      if (p.skin === 'oily') words.push('皮肤偏油');
-      if (p.sleep === 'late') words.push('睡得晚');
-      return words.join('、');
+      return profileSummary(savedProfile).join('、');
     }
 
     function fillWeatherTokens(text) {
@@ -954,12 +987,7 @@
     }
 
     function profilePhrase() {
-      var p = readJSON(PROFILE_KEY);
-      var cold = { very: '很怕冷', soso: '一般怕冷', warm: '不太怕冷' };
-      var commute = { walk: '走路上下学', bike: '骑电动车上下学', bus: '坐公交地铁' };
-      var words = [];
-      if (p.cold && cold[p.cold]) words.push(cold[p.cold]);
-      if (p.commute && commute[p.commute]) words.push(commute[p.commute]);
+      var words = profileSummary(readJSON(PROFILE_KEY));
       if (!words.length) return '你还没填过档案，先按大多数人能穿的来给。';
       // 首页在大众化阶段不拿档案说事，知识卡也不能自己打自己脸：这里跟首页保持一致
       if (stageInfo().id === 'mass') {
@@ -1404,27 +1432,33 @@
     var pForm = document.querySelector('form');
 
     if (pForm) {
+      // 档案字段：两个下拉 + 七个胶囊。加一题只需要改这两个数组，不用在两处各写一遍。
+      var SELECT_FIELDS = ['cold', 'sleep'];
+      var RADIO_FIELDS = ['commute', 'live', 'stomach', 'diet', 'exercise', 'skin', 'sun'];
+
       // 打开页面：把上次存的选择填回表单
       var savedProfile = readJSON(PROFILE_KEY);
-      if (savedProfile.cold) pForm.querySelector('select[name="cold"]').value = savedProfile.cold;
-      if (savedProfile.sleep) pForm.querySelector('select[name="sleep"]').value = savedProfile.sleep;
-      var names = ['commute', 'stomach', 'skin'];
-      for (var n = 0; n < names.length; n++) {
-        if (savedProfile[names[n]]) {
-          var radio = pForm.querySelector('input[name="' + names[n] + '"][value="' + savedProfile[names[n]] + '"]');
-          if (radio) radio.checked = true;
-        }
+      for (var s = 0; s < SELECT_FIELDS.length; s++) {
+        var selEl = pForm.querySelector('select[name="' + SELECT_FIELDS[s] + '"]');
+        if (selEl && savedProfile[SELECT_FIELDS[s]]) selEl.value = savedProfile[SELECT_FIELDS[s]];
+      }
+      for (var r = 0; r < RADIO_FIELDS.length; r++) {
+        var stored = savedProfile[RADIO_FIELDS[r]];
+        if (!stored) continue;
+        var radioEl = pForm.querySelector('input[name="' + RADIO_FIELDS[r] + '"][value="' + stored + '"]');
+        if (radioEl) radioEl.checked = true;
       }
 
       pForm.addEventListener('submit', function (event) {
         event.preventDefault();
-        var saved = {
-          cold: pForm.querySelector('select[name="cold"]').value,
-          sleep: pForm.querySelector('select[name="sleep"]').value,
-          commute: checkedValue(pForm, 'commute'),
-          stomach: checkedValue(pForm, 'stomach'),
-          skin: checkedValue(pForm, 'skin')
-        };
+        var saved = {};
+        for (var i = 0; i < SELECT_FIELDS.length; i++) {
+          var si = pForm.querySelector('select[name="' + SELECT_FIELDS[i] + '"]');
+          saved[SELECT_FIELDS[i]] = si ? si.value : '';
+        }
+        for (var j = 0; j < RADIO_FIELDS.length; j++) {
+          saved[RADIO_FIELDS[j]] = checkedValue(pForm, RADIO_FIELDS[j]);
+        }
         writeJSON(PROFILE_KEY, saved);
         getTip(pForm).textContent = '已保存，刷新页面也不会丢。';
       });

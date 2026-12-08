@@ -28,7 +28,7 @@
 
   <main>
 
-    <p>这五道题决定每天的建议怎么写。改完保存，首页的说法会跟着变——不过要等你打卡攒到第 7 次，这些说法才会真正用进建议里，前面几天先用大多数人都受用的通用说法。</p>
+    <p>这九道题决定每天的建议怎么写。改完保存，首页的说法会跟着变——不过要等你打卡攒到第 7 次，这些说法才会真正用进建议里，前面几天先用大多数人都受用的通用说法。</p>
 
     <form action="#" method="post">
 
@@ -57,11 +57,29 @@
       </fieldset>
 
       <fieldset>
+        <legend>住校还是走读</legend>
+        <p class="chips">
+          <label class="chip"><input type="radio" name="live" value="dorm" checked><span>住校</span></label>
+          <label class="chip"><input type="radio" name="live" value="walk"><span>走读，每天要赶路</span></label>
+        </p>
+      </fieldset>
+
+      <fieldset>
         <legend>饮食与肠胃</legend>
         <p class="chips">
           <label class="chip"><input type="radio" name="stomach" value="ok" checked><span>吃什么都行</span></label>
           <label class="chip"><input type="radio" name="stomach" value="weak"><span>肠胃弱，吃冷的或太油容易不舒服</span></label>
           <label class="chip"><input type="radio" name="stomach" value="spicy"><span>能吃辣，无辣不欢</span></label>
+        </p>
+      </fieldset>
+
+      <fieldset>
+        <legend>饮食忌口</legend>
+        <p class="chips">
+          <label class="chip"><input type="radio" name="diet" value="none" checked><span>没有忌口</span></label>
+          <label class="chip"><input type="radio" name="diet" value="veg"><span>素食</span></label>
+          <label class="chip"><input type="radio" name="diet" value="halal"><span>清真</span></label>
+          <label class="chip"><input type="radio" name="diet" value="nofish"><span>不吃海鲜</span></label>
         </p>
       </fieldset>
 
@@ -80,11 +98,30 @@
       </fieldset>
 
       <fieldset>
+        <legend>运动习惯</legend>
+        <p class="chips">
+          <label class="chip"><input type="radio" name="exercise" value="none" checked><span>基本不动</span></label>
+          <label class="chip"><input type="radio" name="exercise" value="light"><span>一周一两次</span></label>
+          <label class="chip"><input type="radio" name="exercise" value="high"><span>一周三次以上</span></label>
+        </p>
+      </fieldset>
+
+      <fieldset>
         <legend>皮肤与易上火</legend>
         <p class="chips">
           <label class="chip"><input type="radio" name="skin" value="oily" checked><span>偏油，闷湿天更明显</span></label>
           <label class="chip"><input type="radio" name="skin" value="dry"><span>偏干，换季容易起皮</span></label>
           <label class="chip"><input type="radio" name="skin" value="hot"><span>容易上火，嘴边长东西</span></label>
+        </p>
+      </fieldset>
+
+      <!-- 这一题是这个产品最想改的地方：不预设「阴天心情就差」，让人自己说 -->
+      <fieldset>
+        <legend>连着几天不见太阳，你怎么样</legend>
+        <p class="chips">
+          <label class="chip"><input type="radio" name="sun" value="hate" checked><span>会闷，盼着出太阳</span></label>
+          <label class="chip"><input type="radio" name="sun" value="like"><span>反而清净，睡得更好</span></label>
+          <label class="chip"><input type="radio" name="sun" value="na"><span>说不好，没什么感觉</span></label>
         </p>
       </fieldset>
 
