@@ -66,10 +66,29 @@
     return tip;
   }
 
-  // 空状态：一块虚线框 + 一句提示。哪块内容没数据就放一块，
-  // 页面不白着，也顺手告诉用户是「确实没有」还是「没取到」
+  // 空状态：一块虚线框 + 一句提示 + 一朵小云。哪块内容没数据就放一块，
+  // 页面不白着，也顺手告诉用户是「确实没有」还是「没取到」。
+  // 外面包一层 div 是为了让小云和文字排在一起，.empty-box 本身沿用原来的样式。
   function emptyBox(text) {
-    return make('p', text, 'empty-box');
+    var box = make('div', undefined, 'empty-wrap');
+    box.appendChild(mascot());
+    box.appendChild(make('p', text, 'empty-box'));
+    return box;
+  }
+
+  // IP 形象：一朵带眼睛的小云。内联 SVG，颜色走 CSS 变量（--accent-soft / --ink），
+  // 所以深色模式自动跟着变。只在「还没有内容」的地方露脸，不抢正事。
+  function mascot() {
+    var span = make('span', undefined, 'mascot-wrap');
+    span.setAttribute('aria-hidden', 'true');
+    span.innerHTML = '<svg class="mascot" viewBox="0 0 96 96">' +
+      '<g fill="var(--accent-soft)">' +
+      '<circle cx="34" cy="56" r="16"/><circle cx="60" cy="50" r="20"/>' +
+      '<rect x="16" y="56" width="62" height="20" rx="10"/></g>' +
+      '<g fill="var(--ink)"><circle cx="41" cy="60" r="3"/><circle cx="58" cy="60" r="3"/></g>' +
+      '<path d="M45 68q4.5 3.6 9 0" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round" fill="none"/>' +
+      '</svg>';
+    return span;
   }
 
   // 建议分三档，照计划书表 3：前 6 次大众化、第 7 次起过渡、20 次以后贴身。
@@ -127,6 +146,57 @@
       if (t.indexOf('晴') >= 0) return 'sunny';
       if (t.indexOf('云') >= 0) return 'cloudy';
       return 'overcast';
+    }
+
+    // 五套天气图形（内联 SVG，48×48，颜色跟 currentColor 走）。
+    // 纯装饰：天气的文字信息在下面的 dl 里，读屏不需要它，所以 aria-hidden。
+    var SKY_ART = {
+      sunny: '<svg viewBox="0 0 48 48" aria-hidden="true" fill="none">' +
+        '<circle cx="24" cy="24" r="7.5" fill="currentColor"/>' +
+        '<g stroke="currentColor" stroke-width="2.2" stroke-linecap="round">' +
+        '<path d="M24 6.5v5M24 36.5v5M6.5 24h5M36.5 24h5M11.7 11.7l3.5 3.5M32.8 32.8l3.5 3.5M36.3 11.7l-3.5 3.5M15.2 32.8l-3.5 3.5"/></g></svg>',
+
+      cloudy: '<svg viewBox="0 0 48 48" aria-hidden="true" fill="none">' +
+        '<circle cx="31" cy="15" r="6" fill="currentColor" opacity=".5"/>' +
+        '<g fill="currentColor"><circle cx="18" cy="28" r="7"/><circle cx="28" cy="26" r="9"/>' +
+        '<rect x="10" y="28" width="24" height="9" rx="4.5"/></g></svg>',
+
+      overcast: '<svg viewBox="0 0 48 48" aria-hidden="true" fill="none">' +
+        '<g fill="currentColor" opacity=".45"><circle cx="16" cy="18" r="5.5"/><circle cx="25" cy="17" r="7"/>' +
+        '<rect x="9" y="18" width="22" height="7" rx="3.5"/></g>' +
+        '<g fill="currentColor"><circle cx="20" cy="31" r="6.5"/><circle cx="30" cy="29" r="8"/>' +
+        '<rect x="12" y="31" width="25" height="8" rx="4"/></g></svg>',
+
+      rain: '<svg viewBox="0 0 48 48" aria-hidden="true" fill="none">' +
+        '<g fill="currentColor"><circle cx="19" cy="21" r="7"/><circle cx="29" cy="19" r="8.5"/>' +
+        '<rect x="11" y="21" width="25" height="8.5" rx="4.2"/></g>' +
+        '<g stroke="currentColor" stroke-width="2.4" stroke-linecap="round">' +
+        '<path d="M18 35l-2.2 5.5M25 35l-2.2 5.5M32 35l-2.2 5.5"/></g></svg>',
+
+      snow: '<svg viewBox="0 0 48 48" aria-hidden="true" fill="none">' +
+        '<g fill="currentColor"><circle cx="19" cy="21" r="7"/><circle cx="29" cy="19" r="8.5"/>' +
+        '<rect x="11" y="21" width="25" height="8.5" rx="4.2"/></g>' +
+        '<g fill="currentColor"><circle cx="17" cy="38" r="2"/><circle cx="24" cy="41" r="2"/>' +
+        '<circle cx="31" cy="38" r="2"/></g></svg>'
+    };
+
+    // 温度从 0 滚到实际值，620ms，先快后慢。骨架屏（还没拿到数据）不滚，直接显示「—」。
+    // 收尾必须落回原文，否则四舍五入会差 1 度。尊重系统的「减少动效」设置。
+    function countUpTemp(dd, text) {
+      var m = /^(\d+(?:\.\d+)?)(.*)$/.exec(String(text).trim());
+      var still = !window.matchMedia || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+      if (!m || still) { dd.textContent = text; return; }
+
+      var target = parseFloat(m[1]), unit = m[2] || '', t0 = null, dur = 620;
+      function frame(now) {
+        if (t0 === null) t0 = now;
+        var p = Math.min(1, (now - t0) / dur);
+        var eased = 1 - Math.pow(1 - p, 3);
+        dd.textContent = Math.round(target * eased) + unit;
+        if (p < 1) requestAnimationFrame(frame);
+        else dd.textContent = text;
+      }
+      requestAnimationFrame(frame);
     }
 
     // 上次拿到的真实天气存一份。下次进来先用它顶着，不用先画一个别的城市
@@ -334,9 +404,17 @@
 
       // 卡片底色跟着天气走：这一页只有这一块是重色，颜色变了等于换了天
       var card = document.querySelector('section[aria-labelledby="weather-title"]');
-      if (card) card.setAttribute('data-sky', skyOf(w.condition));
+      var sky = skyOf(w.condition);
+      if (card) {
+        card.setAttribute('data-sky', sky);
+        card.setAttribute('data-loading', w.loading ? '1' : '0');   // 骨架屏的呼吸效果靠它
+      }
       // 整页的底色也跟着变（晴天暖、雨天青、下雪泛白），别再是一成不变的青绿
-      document.body.setAttribute('data-sky', skyOf(w.condition));
+      document.body.setAttribute('data-sky', sky);
+
+      // 右上角那朵图形：只在真拿到天气时画，骨架阶段先空着，别画一个不存在的天气
+      var artBox = document.getElementById('sky-art');
+      if (artBox) artBox.innerHTML = (!w.loading && hasWeather && SKY_ART[sky]) ? SKY_ART[sky] : '';
 
       // 区县三种情况：设置里存过就用存的；没存过区但存过城市 → 不知道区，留空；
       // 完全没存过设置 → 用这份天气数据自带的区
@@ -407,6 +485,11 @@
           // 特殊天气不是「无」的时候，单独用重点色标出来
           if (wItem.name === '特殊天气' && value !== '无') cls.push('warn');
           if (cls.length) wDd.className = cls.join(' ');
+
+          // 温度这一个数滚一下：0 → 实际值。骨架屏和「—」都不滚。
+          if (wItem.name === '温度' && hasWeather && !w.loading && !wItem.extra) {
+            countUpTemp(wDd, value);
+          }
 
           wList.appendChild(wDd);
         }
@@ -969,6 +1052,7 @@
         writeJSON(KEY, all);
 
         tip.textContent = '记下了，正在带你去我的记录…';
+        tip.setAttribute('data-ok', '1');   // 交给 CSS 做一个小小的「落定」动画
         setTimeout(function () { location.href = 'record.html'; }, 700);
       });
 

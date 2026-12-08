@@ -4,6 +4,57 @@
 /* ---------- 空状态 ---------- */
 
 /* 哪块内容没数据就放一块虚线框：页面不白着，也告诉用户是「确实没有」还是「没取到」 */
+/* ---------- 天气卡右上角的图形（晴 / 多云 / 阴 / 雨 / 雪 各一个） ---------- */
+.sky-art {
+  position: absolute;
+  inset-block-start: var(--sp-3);
+  inset-inline-end: var(--sp-3);
+  width: 62px;
+  height: 62px;
+  color: rgba(255, 255, 255, 0.92);
+  pointer-events: none;
+}
+
+/* 空着（骨架屏阶段、或者没拿到天气）就整块不占地方 */
+.sky-art:empty { display: none; }
+
+.sky-art svg { display: block; width: 100%; height: 100%; }
+
+@media (min-width: 760px) {
+  .sky-art { width: 84px; height: 84px; }
+}
+
+/* ---------- IP 形象：那朵带眼睛的小云 ----------
+   只在「还没有内容」的地方出现：空状态、首次引导弹窗。
+   颜色走 --accent-soft / --ink，所以深色模式下自动跟着变。 */
+.mascot-wrap { display: block; }
+
+.mascot {
+  display: block;
+  width: 76px;
+  height: 76px;
+  margin-block-end: var(--sp-2);
+}
+
+.modal-card .mascot {
+  width: 84px;
+  height: 84px;
+}
+
+/* 空状态：小云在上、文字在下，整体居中 */
+.empty-wrap {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+}
+
+.empty-wrap .mascot {
+  width: 58px;
+  height: 58px;
+  margin-block-end: 0;
+  opacity: 0.95;
+}
+
 .empty-box {
   border: 1px dashed var(--line);
   border-radius: 12px;
@@ -192,6 +243,8 @@ section[aria-labelledby="weather-title"] h2 {
   font-weight: 500;
   letter-spacing: 0.01em;
   margin-block-end: var(--sp-4);
+  /* 给右上角那朵天气图形让出位置，长标题（带区县）也不会和它叠在一起 */
+  padding-inline-end: 72px;
 }
 
 section[aria-labelledby="weather-title"] dl {

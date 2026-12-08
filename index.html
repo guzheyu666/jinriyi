@@ -36,6 +36,19 @@
     <!-- 第一次进来（没填过城市、也没定位过）：弹窗问位置，别默认拿一个城市的天气糊弄 -->
     <section id="first-visit" class="modal-mask" role="dialog" aria-modal="true" aria-labelledby="first-visit-title" hidden>
       <div class="modal-card">
+        <!-- IP 形象：一朵带眼睛的小云。只在「还没有内容」的地方露脸，不抢正事 -->
+        <svg class="mascot" viewBox="0 0 96 96" aria-hidden="true">
+          <g fill="var(--accent-soft)">
+            <circle cx="34" cy="56" r="16"/>
+            <circle cx="60" cy="50" r="20"/>
+            <rect x="16" y="56" width="62" height="20" rx="10"/>
+          </g>
+          <g fill="var(--ink)">
+            <circle cx="41" cy="60" r="3"/>
+            <circle cx="58" cy="60" r="3"/>
+          </g>
+          <path d="M45 68q4.5 3.6 9 0" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+        </svg>
         <h2 id="first-visit-title">先告诉我你在哪</h2>
         <p>天气要按你所在的城市查，填一次就够了。</p>
         <p class="modal-actions">
@@ -77,6 +90,9 @@
 
     <!-- 天气概况：整页唯一一块重色卡，底色由 render.js 按天气写成 data-sky（晴/多云/阴/雨/雪） -->
     <section aria-labelledby="weather-title" data-sky="overcast">
+      <!-- 右上角那朵图形：五套天气各一个 SVG，由 render.js 按 data-sky 换。
+           aria-hidden 是因为它只是装饰，天气信息下面的文字里都有。 -->
+      <div id="sky-art" class="sky-art" aria-hidden="true"></div>
       <h2 id="weather-title"></h2>
       <!-- 今天比昨天冷热几度：由 render.js 按接口给的两天数据算，没有就不显示 -->
       <p id="weather-diff" class="sky-diff" hidden></p>

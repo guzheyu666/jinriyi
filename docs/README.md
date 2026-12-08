@@ -61,6 +61,15 @@ docs/  README.md  screenshots/  学习记录.md  讲解要点.md  代码地图.m
 - **宁可空着也不编**：查不到来源就写「暂时没找到可靠依据」，样本不够就不显示「发现」。
 - **不做诊断**：所有文案只写「可能」「倾向」，不写因果。
 
+## 视觉与动效
+
+- **天气图形**：天气卡右上角那朵云/太阳，五套内联 SVG（`render.js` 里的 `SKY_ART`），跟着 `data-sky` 换。
+  用 SVG 不用图片，是为了颜色能跟 CSS 变量和深色模式走，而且没有额外请求。
+- **IP 形象**：一朵带眼睛的小云，只出现在「还没有内容」的地方——空状态和首次引导弹窗。
+- **动效**：页面入场、建议卡依次出场、温度数字从 0 滚上去、骨架屏呼吸、打卡记下后那一句落定。
+  全部写在 `layout.css` 的 `@media (prefers-reduced-motion: no-preference)` 里：系统开了「减少动态效果」就直接看最终状态。
+- **页面切换**：`base.css` 里的 `@view-transition { navigation: auto; }`，支持的浏览器会自动淡入淡出，不支持的不受影响。
+
 ## 浏览器要求
 
 用了 `:has()`、`color-mix()`、`backdrop-filter`、CSS 变量，需要 2023 年之后的 Chrome / Edge / Safari。

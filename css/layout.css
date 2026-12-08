@@ -290,6 +290,46 @@ footer p { margin-block: var(--sp-1); }
   /* 点开某一天的简报时，让它自己淡进来 */
   #day-brief:not([hidden]) { animation: fade-up 0.32s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
 
+  /* 三条建议依次出场：一张比一张晚 70ms，看着像「一条一条给」而不是一坨 */
+  #advice-list article { animation: fade-up 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+  #advice-list article:nth-child(2) { animation-delay: 0.07s; }
+  #advice-list article:nth-child(3) { animation-delay: 0.14s; }
+  #advice-list article:nth-child(n + 4) { animation-delay: 0.2s; }
+
+  /* 右上角那朵天气图形：换天气时轻轻重放一次，别突然就跳过去 */
+  .sky-art svg { animation: art-in 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+
+  @keyframes art-in {
+    from { opacity: 0; transform: scale(0.86) rotate(-6deg); }
+    to { opacity: 1; transform: scale(1) rotate(0); }
+  }
+
+  /* IP 形象：弹窗里的小云稍微弹一下再落定 */
+  .mascot { animation: mascot-pop 0.5s 0.08s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+
+  @keyframes mascot-pop {
+    from { opacity: 0; transform: translateY(6px) scale(0.9); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* 骨架屏：数据还没回来时，那些「—」慢慢呼吸，像还在等 */
+  section[aria-labelledby="weather-title"][data-loading="1"] dd {
+    animation: skeleton-pulse 1.3s ease-in-out infinite alternate;
+  }
+
+  @keyframes skeleton-pulse {
+    from { opacity: 0.4; }
+    to { opacity: 1; }
+  }
+
+  /* 打卡记下来那一句：向上落定一下，然后 700ms 后跳去记录页 */
+  form .tip[data-ok="1"] { animation: tip-in 0.4s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+
+  @keyframes tip-in {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
   /* 背景里那团暖光很慢地「呼吸」，页面不至于死板；14 秒一个来回，几乎察觉不到在动 */
   body::after {
     content: "";
