@@ -93,7 +93,7 @@
   width: 100%;
   max-width: 360px;
   background: var(--surface);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   padding: var(--sp-5);
   box-shadow: var(--shadow-card);
 }
@@ -169,8 +169,10 @@
 
 .install-hint[hidden] { display: none; }
 
+/* 弹窗标题是真的标题，不是分区标签：显式要回正文色 */
 .modal-card h2 {
   font-size: var(--fs-h3);
+  color: var(--ink);
   margin-block-end: var(--sp-2);
 }
 
@@ -256,7 +258,7 @@ dd .city-edit:hover::after { border-color: #fff; }
   flex: 1 1 auto;
   margin: 0;
   font-size: var(--fs-s);
-  color: #6f4510;
+  color: var(--ink-warm);
 }
 
 .reminder button {
@@ -266,15 +268,25 @@ dd .city-edit:hover::after { border-color: #fff; }
   padding: 0 var(--sp-3);
   border-radius: 999px;
   background: transparent;
-  color: #6f4510;
-  border-color: color-mix(in srgb, #6f4510 30%, transparent);
+  color: var(--ink-warm);
+  border-color: color-mix(in srgb, var(--ink-warm) 30%, transparent);
+}
+
+/* 必须显式写 :hover：base.css 的 button:hover 和 .reminder button 权重相同，
+   而 pages.css 后加载 —— 不写这一条，鼠标移上去一点反应都没有（#ob-skip 踩过同一个坑） */
+.reminder button:hover {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--ink-warm) 60%, transparent);
 }
 
 /* ---------- 首页：天气主卡 ---------- */
 
 /* 全页唯一一块重色：底色跟着天气走，白字压在上面。
    其余卡片都是浅纸面——这样一眼就分得出主次，不会变成六张一样白的卡片。 */
-section[aria-labelledby="weather-title"] {
+/* 阴天（overcast）是默认状态，也是样例数据里最常见的天气 ——
+   之前它靠「兜底渐变恰好等于阴天」，等于唯一没有显式规则的状态是最常见的那一个 */
+section[aria-labelledby="weather-title"],
+section[aria-labelledby="weather-title"][data-sky="overcast"] {
   position: relative;
   overflow: hidden;
   border-radius: var(--radius-lg);
@@ -446,7 +458,7 @@ section[aria-labelledby="weather-title"] dd small {
 
 /* 降水概率：深底上用浅蓝，和其它白字分开 */
 .sky-hour-rain {
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   color: #bfe4f5;
 }
 
@@ -469,7 +481,7 @@ section[aria-labelledby="weather-title"] dd small {
 .week-card {
   margin-block-start: var(--sp-3);
   padding: var(--sp-4);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: var(--card-bg);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -479,11 +491,9 @@ section[aria-labelledby="weather-title"] dd small {
 
 .week-card[hidden] { display: none; }
 
+/* 分区标题不再各自写一套字号 + 字距：base.css 里那一档（16px / 600 / 次要色）
+   就是全站唯一的分区标题，这里只留间距 */
 .week-card h2 {
-  font-size: var(--fs-s);
-  color: var(--ink-2);
-  font-weight: 600;
-  letter-spacing: 0.06em;
   margin-block-end: var(--sp-2);
 }
 
@@ -533,12 +543,8 @@ section[aria-labelledby="advice-title"] {
   border-top: 0;
 }
 
-section[aria-labelledby="advice-title"] h2 {
-  font-size: var(--fs-h2);
-  color: var(--ink);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
+/* 这一区的标题不再单独放大、也不再拉开字距：全站分区标题一个样子，
+   靠内容和留白分层次，不靠「每条标题都喊一句」 */
 
 /* 建议卡：半透明的玻璃白 —— 底下的青绿会透一点上来，卡片才不是一块死白。
    圆角大、不要描边，靠一层很淡的阴影浮起来 */
@@ -546,8 +552,8 @@ section[aria-labelledby="advice-title"] article {
   background: var(--card-bg);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
-  border-radius: 20px;
+  border: 0;
+  border-radius: var(--radius-lg);
   padding: var(--sp-5);
   margin-block-start: var(--sp-3);
   box-shadow: var(--shadow-card);
@@ -556,7 +562,7 @@ section[aria-labelledby="advice-title"] article {
 /* 阶段条：前面三段进度 + 一句话说清现在用的是哪一档、还差几次换档 */
 .stage-note {
   position: relative;
-  margin-block: 0 var(--sp-4);
+  margin-block: var(--sp-3) 0;
   font-size: var(--fs-xs);
   line-height: 1.7;
   color: var(--ink-2);
@@ -637,9 +643,10 @@ section[aria-labelledby="advice-title"] article h3 {
   width: 28px;
   height: 28px;
   margin-inline-end: var(--sp-2);
-  border-radius: 9px;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--accent) 16%, var(--surface));
-  color: #8a5a14;
+  /* 跟重点色一起走，深色主题下自动变亮 */
+  color: color-mix(in srgb, var(--accent) 78%, var(--ink));
   font-family: var(--font-sans);
   font-size: var(--fs-base);
   font-weight: 600;
@@ -675,57 +682,60 @@ section[aria-labelledby="advice-title"] article .advice-actions {
   border-color: var(--accent);
 }
 
-/* 换过的文字淡进来一下，让人知道「换了」而不是页面抖了 */
-@keyframes swap-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+/* 换过的文字淡进来一下，让人知道「换了」而不是页面抖了。
+   这段是用户点「换一条」才触发的，最容易反复看到，同样要尊重减少动态效果 */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes swap-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  section[aria-labelledby="advice-title"] article p.swap {
+    animation: swap-in 0.24s ease-out;
+  }
 }
 
-section[aria-labelledby="advice-title"] article p.swap {
-  animation: swap-in 0.24s ease-out;
-}
-
-/* 一排按钮：照做了 / 没照做 */
+/* 「照做了 / 没照做」做成一个联动开关：两个选项共用一个浅槽，选中的那一半浮起来。
+   原来两个按钮各自实心（一深一白），整张卡最响的是这两块，像在填问卷；
+   现在它们退成一行安静的小控件，卡片的主角回到建议本身。 */
 section[aria-labelledby="advice-title"] article p:last-child {
-  display: flex;
-  gap: var(--sp-2);
+  display: inline-flex;
+  gap: 2px;
   margin: 0;
+  padding: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--line) 34%, transparent);
 }
 
 section[aria-labelledby="advice-title"] article button {
-  font-size: var(--fs-s);
+  min-height: 32px;
+  padding: 0 var(--sp-4);
+  font-size: var(--fs-xs);
   font-weight: 600;
-  padding-inline: var(--sp-5);
+  color: var(--ink-2);
+  background: transparent;
+  border: 0;
   border-radius: 999px;
 }
 
-/* 「照做了」是主按钮——整张卡唯一的实心块，点了才有反馈，所以要显眼 */
-section[aria-labelledby="advice-title"] article button[data-value="done"] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--surface);
+section[aria-labelledby="advice-title"] article button:hover {
+  color: var(--ink);
 }
 
-/* 「没照做」是次按钮，留个白边就够了 */
-section[aria-labelledby="advice-title"] article button[data-value="skip"] {
-  background: transparent;
-  color: var(--ink-2);
-}
-
-/* 按下之后必须看得出变化：主按钮本来是深色，选中等于是把它点亮成重点色 */
-section[aria-labelledby="advice-title"] article button[data-value="done"][aria-pressed="true"] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-
+/* 选中：浮起来的那一半。深浅色主题都成立（用 surface，不是写死的白） */
+section[aria-labelledby="advice-title"] article button[data-value="done"][aria-pressed="true"],
 section[aria-labelledby="advice-title"] article button[data-value="skip"][aria-pressed="true"] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--surface);
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(31, 42, 40, 0.14);
 }
 
-/* 选中的那个按钮后面挂一个对勾，不用 JS 改文字 */
+/* 照做了 = 正向的那一半，用重点色标出来；没照做留在中性色 */
+section[aria-labelledby="advice-title"] article button[data-value="done"][aria-pressed="true"] {
+  color: var(--accent);
+}
+
+/* 选中的那个后面挂一个对勾，不用 JS 改文字 */
 section[aria-labelledby="advice-title"] article button[aria-pressed="true"]::after {
   content: " ✓";
 }
@@ -738,12 +748,12 @@ section[aria-labelledby="basis-title"] {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   padding: var(--sp-4);
   box-shadow: var(--shadow-card);
 }
 
-section[aria-labelledby="basis-title"] strong { color: #7a5310; }
+section[aria-labelledby="basis-title"] strong { color: var(--ink-warm); }
 
 /* 出处 / 也可能是别的原因 / 投票：三张玻璃白卡 */
 section[aria-labelledby="source-title"],
@@ -753,7 +763,7 @@ section[aria-labelledby="vote-title"] {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   padding: var(--sp-4);
   margin-block-start: var(--sp-3);
   box-shadow: var(--shadow-card);
@@ -770,9 +780,6 @@ section[aria-labelledby="vote-title"] {
 section[aria-labelledby="source-title"] h2,
 section[aria-labelledby="other-title"] h2,
 section[aria-labelledby="vote-title"] h2 {
-  font-size: var(--fs-s);
-  color: var(--ink-2);
-  letter-spacing: 0.06em;
   margin-block-end: var(--sp-2);
 }
 
@@ -826,7 +833,7 @@ form {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   padding: var(--sp-5) var(--sp-4);
   box-shadow: var(--shadow-card);
 }
@@ -955,44 +962,41 @@ form > p:last-child a {
   border-color: var(--accent);
 }
 
-/* 深色模式下几处写死的暖色要提亮，不然深底上看不清 */
-@media (prefers-color-scheme: dark) {  .advice-tag { color: #f2cf9a; }
+/* 深色模式下几处写死的暖色要提亮，不然深底上看不清。
+   触发条件统一改成 html[data-theme="dark"]：和 base.css 一样由用户在设置里决定，
+   不再看系统偏好 —— 否则设置里选了浅色，这里还会按系统深色把颜色改掉。 */
+html[data-theme="dark"] .advice-tag {
+  color: #f2cf9a;
+}
 
-  aside h2,
-  section[aria-labelledby="basis-title"] strong,
-  .reminder p {
-    color: #f0c98a;
-  }
+/* 暖色文字已经由 --ink-warm 自动换值，这里不用再补一遍 */
+html[data-theme="dark"] .reminder button {
+  border-color: rgba(240, 201, 138, 0.4);
+}
 
-  .reminder button {
-    color: #f0c98a;
-    border-color: rgba(240, 201, 138, 0.4);
-  }
+html[data-theme="dark"] .reminder {
+  background: rgba(230, 168, 96, 0.12);
+}
 
-  .reminder {
-    background: rgba(230, 168, 96, 0.12);
-  }
+/* 天气卡在夜里别那么亮：同样是「晴天」，深色下换成暗一档的橙色 */
+html[data-theme="dark"] section[aria-labelledby="weather-title"][data-sky="sunny"] {
+  background: linear-gradient(150deg, #8a5a24 0%, #6d431f 52%, #472a14 100%);
+}
 
-  /* 天气卡在夜里别那么亮：同样是「晴天」，深色下换成暗一档的橙色 */
-  section[aria-labelledby="weather-title"][data-sky="sunny"] {
-    background: linear-gradient(150deg, #8a5a24 0%, #6d431f 52%, #472a14 100%);
-  }
+html[data-theme="dark"] section[aria-labelledby="weather-title"][data-sky="cloudy"] {
+  background: linear-gradient(150deg, #46586a 0%, #334656 52%, #26323e 100%);
+}
 
-  section[aria-labelledby="weather-title"][data-sky="cloudy"] {
-    background: linear-gradient(150deg, #46586a 0%, #334656 52%, #26323e 100%);
-  }
+html[data-theme="dark"] section[aria-labelledby="weather-title"][data-sky="rain"] {
+  background: linear-gradient(150deg, #33495a 0%, #22333f 52%, #17242c 100%);
+}
 
-  section[aria-labelledby="weather-title"][data-sky="rain"] {
-    background: linear-gradient(150deg, #33495a 0%, #22333f 52%, #17242c 100%);
-  }
+html[data-theme="dark"] section[aria-labelledby="weather-title"][data-sky="snow"] {
+  background: linear-gradient(150deg, #4d5c6c 0%, #3a4653 52%, #2a333d 100%);
+}
 
-  section[aria-labelledby="weather-title"][data-sky="snow"] {
-    background: linear-gradient(150deg, #4d5c6c 0%, #3a4653 52%, #2a333d 100%);
-  }
-
-  section[aria-labelledby="weather-title"] {
-    background: linear-gradient(150deg, #45524e 0%, #333d3a 52%, #242c29 100%);
-  }
+html[data-theme="dark"] section[aria-labelledby="weather-title"] {
+  background: linear-gradient(150deg, #45524e 0%, #333d3a 52%, #242c29 100%);
 }
 
 /* ---------- 选项胶囊（chips）：单选/多选的新样子 ----------
@@ -1076,7 +1080,7 @@ section[aria-labelledby="calendar-title"] {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   padding: var(--sp-4);
   box-shadow: var(--shadow-card);
 }
@@ -1092,7 +1096,10 @@ section[aria-labelledby="calendar-title"] {
 
 .calendar-head h2 {
   margin: 0;
-  font-size: var(--fs-h3);
+  /* 这是内容标题，不是分区标签：要回正文色，比分区标题大一档 */
+  font-size: var(--fs-lead);
+  color: var(--ink);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;   /* 数字等宽，「12 月」换成「1 月」时标题不跳 */
 }
 
@@ -1154,7 +1161,7 @@ td a {
 td i {
   display: block;
   font-style: normal;
-  font-size: 10px;
+  font-size: var(--fs-2xs);
   line-height: 1.6;
   color: var(--accent);
 }
@@ -1199,7 +1206,7 @@ td[data-today] a {
 
 /* 心情小字按高低上色：低偏冷、一般灰、高偏暖，扫一眼就能看出趋势 */
 td[data-mood="1"] i,
-td[data-mood="2"] i { color: #4d6a8c; }
+td[data-mood="2"] i { color: var(--ink-cool); }
 
 td[data-mood="3"] i { color: var(--ink-2); }
 
@@ -1214,7 +1221,7 @@ td[data-mood="5"] i { color: var(--accent); }
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   padding: var(--sp-4);
   margin-block-start: var(--sp-3);
   box-shadow: var(--shadow-card);
@@ -1276,18 +1283,30 @@ section[aria-labelledby="findings-title"] article {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   padding: var(--sp-4);
   box-shadow: var(--shadow-card);
   margin-block-start: var(--sp-3);
 }
 
 /* ---------- 记录页：心情 × 湿度 小图 ---------- */
-.trend-card { margin-block-start: var(--sp-5); }
+/* 趋势这一块也做成卡：日历是卡、发现是卡，中间这块光秃秃地贴在背景上，
+   一页里就出现了两种排版语言。统一成卡之后，整页读起来是「一叠」而不是「夹着放」 */
+.trend-card {
+  margin-block-start: var(--sp-5);
+  padding: var(--sp-4);
+  background: var(--card-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
 .trend-chart { margin-block-start: var(--sp-3); }
 .trend-chart svg { display: block; width: 100%; height: auto; }
 .th-bar { fill: color-mix(in srgb, var(--accent) 30%, transparent); }
-.th-none { fill: color-mix(in srgb, var(--line) 35%, transparent); }
+/* 没记的那天：画一整列很淡的灰，作用是「这一格空着」，
+   不能画成和湿度柱一样的高度对比 —— 之前 35% 太实，像一根 100% 的柱子 */
+.th-none { fill: color-mix(in srgb, var(--line) 20%, transparent); }
 .th-line {
   fill: none;
   stroke: var(--ink);
@@ -1327,7 +1346,7 @@ section[aria-labelledby="findings-title"] article {
 .finding-head h3 { font-size: var(--fs-base); }
 .conf {
   flex: 0 0 auto;
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   line-height: 1.6;
   padding: 1px 8px;
   border-radius: 999px;
@@ -1337,7 +1356,16 @@ section[aria-labelledby="findings-title"] article {
 .conf-medium { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
 .conf-low { background: color-mix(in srgb, var(--ink-2) 14%, transparent); color: var(--ink-2); }
 .finding-detail { font-size: var(--fs-s); margin-block: var(--sp-2) var(--sp-1); }
-.finding-note { font-size: var(--fs-xs); color: var(--ink-2); margin-block: 0 var(--sp-2); }
+/* 发现区开头那句统一说明：整块只出现一次，比每条底下各挂一句干净得多 */
+.findings-lede {
+  font-size: var(--fs-xs);
+  line-height: 1.7;
+  color: var(--ink-2);
+  margin-block: 0 var(--sp-3);
+  max-width: 40em;
+}
+
+.findings-lede[hidden] { display: none; }
 
 :root[data-theme="dark"] .conf-high { background: rgba(90, 190, 140, 0.18); color: #7fd0a8; }
 
@@ -1361,3 +1389,50 @@ section[aria-labelledby="findings-title"] article {
   color: var(--ink);
 }
 .file-btn:hover { border-color: var(--ink-2); }
+/* ---------- 记录页：趋势图的参考线和刻度 ---------- */
+.th-grid {
+  stroke: color-mix(in srgb, var(--line) 95%, transparent);
+  stroke-width: 0.8;
+  stroke-dasharray: 2 4;
+}
+.th-lab {
+  fill: var(--ink-2);
+  font-size: 8px;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 记录页：发现里的「有 / 没有」两列 ---------- */
+.finding-cmp {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+  margin-block: var(--sp-2) var(--sp-2);
+}
+.cmp-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--line) 22%, transparent);
+}
+.cmp-with { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.cmp-key {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+.cmp-val {
+  font-size: var(--fs-s);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;   /* 数字等宽，两列才对得齐 */
+}
+.cmp-val small {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+/* ---------- 宽屏：子页顶上那个「今日宜」和导航重复，去掉 ---------- */
+@media (min-width: 760px) {
+  header p a:not([data-back]) { display: none; }
+}

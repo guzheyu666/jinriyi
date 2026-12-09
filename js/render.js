@@ -803,6 +803,12 @@
       }
     }
 
+    // 当前处在哪一档（大众化 / 过渡 / 贴身）。这一行必须放在所有绘制之前：
+    // 画天气时就会顺手调 askAI 去要 AI 那三条，而 askAI 里要用 STAGE.id。
+    // 之前把它写在下面，askAI 拿到的是 undefined，一个 TypeError 就把后面
+    // 三条建议、阶段条一起带走了——首页只剩天气。
+    var STAGE = stageInfo();
+
     // 首屏先画手上有的东西，顺序是：上次的真实天气 → 骨架（知道城市、还没有数据）→ 模拟数据。
     // 只要设置里填了城市，就绝不先画 data/weather.js 里那个「杭州」，否则会先闪一个别的城市。
     var cachedWeather = readWeatherCache(cityForWeather);
@@ -843,8 +849,7 @@
     var advice = window.JRYI_ADVICE || [];
     var savedProfile = readJSON(PROFILE_KEY);
 
-    // 当前处在哪一档（大众化 / 过渡 / 贴身），首页和卡片页都用它
-    var STAGE = stageInfo();
+    // 当前处在哪一档：上面已经算好，这里只是留个位置说明它为什么在那儿
 
     // 「换一条」换到第几条：按天重置，换过之后刷新页面还是那一条
     var PICK_KEY = 'jryi.advice.pick';
@@ -931,6 +936,9 @@
           if (node.pick === 0) node.p.textContent = adviceText(node.item);
         }
         showAINote();
+      }).catch(function () {
+        // AI 那三条本来就是个加分项：读不到、解析失败都只是不显示，
+        // 绝不能让一个 nice-to-have 把模板文案一起拖下水。
       });
     }
 
@@ -974,19 +982,19 @@
       article.appendChild(textP);
 
       // 每条建议后面挂一个来源标签。这个产品的主张是「每句话都说得出为什么」，
-      // 只写一句「为什么这么说 →」看不出来，把依据名摆出来才一眼可见。
+      // 只写一句「为什么这么说」看不出来，把依据名摆出来才一眼可见。
       article.appendChild(make('p', '依据：' + (one.basis || '公开气象指数与常见常识'), 'advice-basis'));
 
       var node = { item: one, p: textP, pick: pick };
       adviceNodes.push(node);
 
       var actions = make('p', '', 'advice-actions');
-      var whyLink = make('a', '为什么这么说 →');
+      var whyLink = make('a', '为什么这么说');
       whyLink.href = 'card.html?key=' + one.key;   // 带上 key，知识卡才知道该显示哪一张
       actions.appendChild(whyLink);
 
       if (one.more && one.more.length) {
-        var moreBtn = make('button', '换一条 ↻', 'advice-more');
+        var moreBtn = make('button', '换一条', 'advice-more');
         moreBtn.type = 'button';
         moreBtn.setAttribute('aria-label', '换一条「' + one.title + '」的建议');
         (function (n, btn) {
@@ -1036,9 +1044,9 @@
       if (!el) return;
 
       var say = {
-        mass: '只用公开气象指数和常见常识，还没拿你的档案说事 —— 记录太少，先不猜。',
-        bridge: '开始掺你自己的记录：个人记录约四成、群体统计五成，留一成给没试过的。',
-        close: '以你自己的规律为主：个人记录约六成、群体统计三成，留一成给没试过的。'
+        mass: '只用公开气象指数和常见常识，记录还太少，先不猜你的档案。',
+        bridge: '开始掺你自己的记录：个人记录约四成，群体统计五成，留一成给没试过的。',
+        close: '以你自己的规律为主：个人记录约六成，群体统计三成，留一成给没试过的。'
       };
 
       // 三段进度：一行小字说不清「我现在第几档」，画出来一眼就懂。
@@ -1060,10 +1068,10 @@
       // 否则首页写「已记录 0 次」、记录页却有 9 天，自己跟自己打架
       if (STAGE.n === 0) {
         el.setAttribute('data-stage', 'mass');
-        el.textContent = '还没打过卡，记录页里那 9 天是示例数据 · 打卡满 7 次，才开始按你的档案说事。';
+        el.textContent = '还没打过卡。记录页那 9 天是示例，满 7 次才开始按你的档案说。';
         el.insertBefore(track, el.firstChild);
         el.insertBefore(document.createTextNode(' '), el.firstChild.nextSibling);
-        var go0 = make('a', '去打卡 →');
+        var go0 = make('a', '去打卡');
         go0.href = 'checkin.html';
         el.appendChild(document.createTextNode(' '));
         el.appendChild(go0);
@@ -1075,13 +1083,13 @@
         : '已记录 ' + STAGE.n + ' 次。';
 
       el.setAttribute('data-stage', STAGE.id);
-      el.textContent = '现在是「' + STAGE.name + '」阶段 · ' + say[STAGE.id] + ' ' + count;
+      el.textContent = '现在是「' + STAGE.name + '」阶段，' + say[STAGE.id] + ' ' + count;
       el.insertBefore(track, el.firstChild);
       el.insertBefore(document.createTextNode(' '), el.firstChild.nextSibling);
 
       if (STAGE.next) {
         el.appendChild(document.createTextNode(' '));
-        var go = make('a', '去打卡 →');
+        var go = make('a', '去打卡');
         go.href = 'checkin.html';
         el.appendChild(go);
       }
@@ -1633,8 +1641,11 @@
             score: effect * conf.weight,
             kind: 'symptom',
             icon: f.id,
-            title: f.name + '，' + SYMPTOMS[s].label + ' 更常出现',
-            detail: '有：' + pctText(wSym[s], wN) + '　｜　没有：' + pctText(oSym[s], oN),
+            title: f.name + '，' + SYMPTOMS[s].label + '更常出现',
+            cmp: {
+              aVal: pctText(wSym[s], wN),
+              bVal: pctText(oSym[s], oN)
+            },
             conf: conf,
             note: '这只说明同时出现，不是原因。样本 ' + (wN + oN) + ' 天。',
             key: SYMPTOMS[s].key
@@ -1651,9 +1662,14 @@
             kind: 'mood',
             icon: f.id,
             title: f.name + (moodGap > 0 ? '，心情平均低 ' + moodGap.toFixed(1) + ' 分' : '，心情平均高 ' + Math.abs(moodGap).toFixed(1) + ' 分'),
-            detail: '有：平均 ' + moodW.toFixed(1) + '（' + wN + ' 天）　｜　没有：平均 ' + moodO.toFixed(1) + '（' + oN + ' 天）',
+            cmp: {
+              aVal: '平均 ' + moodW.toFixed(1) + ' 分',
+              aSub: wN + ' 天',
+              bVal: '平均 ' + moodO.toFixed(1) + ' 分',
+              bSub: oN + ' 天'
+            },
             conf: conf,
-            note: '满意度是 1–5 分的自评，差 0.6 分以上才写出来。',
+            note: '心情是 1–5 分的自评，差 0.6 分以上才写出来。',
             key: 'do'
           });
         }
@@ -1679,8 +1695,15 @@
     var host2 = document.querySelector('section[aria-labelledby="findings-title"]');
     if (host2) {
       var h2 = host2.querySelector('h2');
+      // 先把那句统一说明拿在手上：下面清空区块会把它一起摘掉，得再挂回去
+      var lede = document.getElementById('findings-lede');
       host2.innerHTML = '';
       if (h2) host2.appendChild(h2);
+      // 解释只写一遍，而且只在真的有发现时才出现
+      if (lede) {
+        host2.appendChild(lede);
+        lede.hidden = findings.length === 0;
+      }
 
       for (var f = 0; f < findings.length; f++) {
         var one = findings[f];
@@ -1689,15 +1712,28 @@
 
         var head = make('p', '', 'finding-head');
         head.appendChild(make('h3', one.title));
-        var badge = make('span', one.conf.label, 'conf conf-' + one.conf.level);
-        head.appendChild(badge);
+        head.appendChild(make('span', one.conf.label, 'conf conf-' + one.conf.level));
         fArticle.appendChild(head);
 
-        fArticle.appendChild(make('p', one.detail, 'finding-detail'));
-        fArticle.appendChild(make('p', one.note, 'finding-note'));
+        // 「有该因子」和「没有」并排两列，数字用等宽：比拿全角空格对齐靠谱
+        var cmp = make('div', '', 'finding-cmp');
+        var colA = make('div', '', 'cmp-col cmp-with');
+        var colB = make('div', '', 'cmp-col cmp-without');
+        colA.appendChild(make('span', '有', 'cmp-key'));
+        var aVal = make('strong', one.cmp.aVal, 'cmp-val');
+        if (one.cmp.aSub) aVal.appendChild(make('small', ' ' + one.cmp.aSub));
+        colA.appendChild(aVal);
+        colB.appendChild(make('span', '没有', 'cmp-key'));
+        var bVal = make('strong', one.cmp.bVal, 'cmp-val');
+        if (one.cmp.bSub) bVal.appendChild(make('small', ' ' + one.cmp.bSub));
+        colB.appendChild(bVal);
+        cmp.appendChild(colA);
+        cmp.appendChild(colB);
+        fArticle.appendChild(cmp);
+
 
         var link = make('p');
-        var a2 = make('a', '看看这条的依据 →');
+        var a2 = make('a', '看看这条的依据');
         a2.href = 'card.html?key=' + one.key;
         link.appendChild(a2);
         fArticle.appendChild(link);
@@ -1710,7 +1746,8 @@
     }
 
     /* ---------- 最近 14 天：心情 × 湿度，一张内联 SVG ----------
-       不引图表库：14 个点，手画 30 行比引 ECharts 便宜得多。 */
+       不引图表库：14 个点，手画几十行比引 ECharts 便宜得多。
+       加了三条参考线（心情 1/3/5）、底部日期刻度和「那一天没记」的灰格。 */
     (function paintTrend() {
       var host = document.getElementById('trend-chart');
       if (!host) return;
@@ -1720,11 +1757,21 @@
       for (var i = 13; i >= 0; i--) {
         var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
         var key = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-        days.push({ key: key, rec: records[key] || null });
+        days.push({ key: key, d: d, rec: records[key] || null });
       }
 
-      var W = 300, H = 96, padL = 3, padR = 3, slot = (W - padL - padR) / days.length, barW = slot - 2;
-      var svg = ['<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="最近 14 天的心情和湿度对比">'];
+      var W = 300, H = 92, LABEL_H = 18, padL = 3, padR = 3;
+      var slot = (W - padL - padR) / days.length;
+      var barW = slot - 2;
+      var svg = ['<svg viewBox="0 0 ' + W + ' ' + (H + LABEL_H) +
+        '" role="img" aria-label="最近 14 天的心情和湿度对比：柱子是湿度，折线是心情分">'];
+
+      // 参考线：心情 1 / 3 / 5 分的位置，让折线看得出高低
+      for (var g = 1; g <= 5; g += 2) {
+        var gy = H - 6 - (g / 5) * (H - 16);
+        svg.push('<line class="th-grid" x1="' + padL + '" y1="' + gy.toFixed(1) +
+          '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '"/>');
+      }
 
       for (var b = 0; b < days.length; b++) {
         var rec = days[b].rec;
@@ -1736,9 +1783,10 @@
             '" height="' + H + '" class="th-none"/>');
           continue;
         }
-        var hh = Math.max(3, Math.min(100, hum) / 100 * (H - 6));
+        var hh = Math.max(3, Math.min(100, hum) / 100 * (H - 4));
         svg.push('<rect x="' + x.toFixed(1) + '" y="' + (H - hh).toFixed(1) +
-          '" width="' + barW.toFixed(1) + '" height="' + hh.toFixed(1) + '" class="th-bar"/>');
+          '" width="' + barW.toFixed(1) + '" height="' + hh.toFixed(1) +
+          '" rx="1.5" class="th-bar"/>');
       }
 
       var pts = [];
@@ -1747,7 +1795,7 @@
         if (!r2 || !r2.mood) continue;
         pts.push([
           padL + m * slot + barW / 2,
-          H - 6 - (r2.mood / 5) * (H - 18)
+          H - 6 - (r2.mood / 5) * (H - 16)
         ]);
       }
       if (pts.length > 1) {
@@ -1761,6 +1809,20 @@
         svg.push('<circle class="th-dot" cx="' + pts[p2][0].toFixed(1) +
           '" cy="' + pts[p2][1].toFixed(1) + '" r="2.4"/>');
       }
+
+      // 底部日期刻度：只标第一、中间、最后一天，标多了会糊成一片
+      var ticks = [0, Math.floor(days.length / 2), days.length - 1];
+      for (var t = 0; t < ticks.length; t++) {
+        var idx = ticks[t];
+        var dd = days[idx].d;
+        var anchor = t === 0 ? 'start' : (t === ticks.length - 1 ? 'end' : 'middle');
+        var tx = padL + idx * slot + barW / 2;
+        if (t === 0) tx = padL;
+        if (t === ticks.length - 1) tx = W - padR;
+        svg.push('<text class="th-lab" x="' + tx.toFixed(1) + '" y="' + (H + 13) +
+          '" text-anchor="' + anchor + '">' + (dd.getMonth() + 1) + '/' + dd.getDate() + '</text>');
+      }
+
       svg.push('</svg>');
       host.innerHTML = svg.join('');
     })();

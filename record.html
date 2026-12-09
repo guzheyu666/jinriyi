@@ -89,9 +89,9 @@
           </tr>
         </tbody>
       </table>
-      <p><small>有记录的那天，日期下面会跟一行心情，点它就能看当天的简报；空格子就是那天没打卡。</small></p>
+      <p><small>有记录的日子，日期下面跟一行心情，点一天能看那天的简报；空格子＝那天没打卡。</small></p>
       <!-- 这个月一条记录都没有时，由 render.js 把这块显示出来 -->
-      <p id="calendar-empty" class="empty-box" hidden>这个月还没有打卡记录。<a href="checkin.html">去补一条 →</a></p>
+      <p id="calendar-empty" class="empty-box" hidden>这个月还没有打卡记录。<a href="checkin.html">去补一条</a></p>
     </section>
 
     <!-- 某一天的简报：一开始是 hidden（藏起来），点日历上有记录的那一天，
@@ -100,7 +100,7 @@
       <h2 id="day-brief-title">这一天的简报</h2>
       <dl id="day-brief-list"></dl>
       <p id="day-brief-note"></p>
-      <p><a href="card.html" id="day-brief-link">这一天的依据 →</a></p>
+      <p><a href="card.html" id="day-brief-link">这一天的依据</a></p>
     </section>
 
     <!-- 发现：内容全部由 render.js 按打卡记录算出来（两周内出现 3 次以上才冒一条），
@@ -118,6 +118,11 @@
 
     <section aria-labelledby="findings-title">
       <h2 id="findings-title">发现</h2>
+      <!-- 这句解释只写一遍：每条发现都重复一次，看着就像复制粘贴 -->
+      <p class="findings-lede" id="findings-lede" hidden>
+        拿「勾了这个情况的日子」和「没勾的日子」两组比出来。只说两件事同时出现，不是原因；
+        心情差 0.6 分以上才写。
+      </p>
     </section>
 
     <!-- 备份：localStorage 清缓存就没了，导出成文件是唯一的安全网 -->
@@ -132,7 +137,7 @@
       <p class="tip" id="data-tip"></p>
     </section>
 
-    <p><a href="checkin.html">补记今天的打卡 →</a></p>
+    <p><a href="checkin.html">补记今天的打卡</a></p>
 
   </main>
 

@@ -34,6 +34,10 @@
      #a85f14 是 4.66:1，一样是暖橙，但小字看得清 */
   --accent: #a85f14;
   --accent-soft: #f2e3c8;
+  /* 暖色文字（提醒条、出处小标题）和冷色文字（日历里心情低的日子）：
+     都从重点色/次色推出来，深色主题下只换这两个值，不用再写一堆补丁 */
+  --ink-warm: #7a5310;
+  --ink-cool: #4d6a8c;
 
   /* 间距：只用这几个档，别到处写魔法数字 */
   --sp-1: 4px;
@@ -47,11 +51,12 @@
   /* 字号：标题这一档整体放大。现在流行把「第一眼」交给大标题，
      正文保持 16px 不动 —— 大小对比拉开，页面才不显得平。 */
   --fs-xs: 12px;
+  --fs-2xs: 11px;      /* 只给「降水 30%」「样例」这类附属小字，正文别用 */
   --fs-s: 14px;
   --fs-base: 16px;
   --fs-lead: 18px;
   --fs-h3: 21px;
-  --fs-h2: 15px;
+  --fs-h2: 16px;          /* 分区标题：安静地引导，不跟卡片标题（h3=21px）抢 */
   --fs-h1: 34px;
   --fs-display: 46px;          /* 首页那个站名，只有它用这一档 */
   --fs-temp: 58px;
@@ -62,8 +67,10 @@
   --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-title: var(--font-sans);
 
+  /* 圆角只用三档：小方块 9 / 卡片 14 / 大卡 20，其余一律走这三个 */
+  --radius-sm: 9px;
   --radius: 14px;
-  --radius-lg: 22px;
+  --radius-lg: 18px;
 
   /* 阴影只准备一档：实色卡 + 极淡阴影，别堆 */
   --shadow-card: 0 1px 2px rgba(31, 42, 40, 0.05), 0 10px 24px -18px rgba(31, 42, 40, 0.35);
@@ -97,6 +104,8 @@
   --line: #32413c;
   --accent: #e6a860;          /* 深底上要用亮一点的橙，深橙看不清 */
   --accent-soft: #3a2e1c;
+  --ink-warm: #f0c98a;
+  --ink-cool: #9db6d4;
 }
 
 /* 重置：浏览器默认的边距各不相同，先抹平 */
@@ -124,7 +133,10 @@ h1, h2, h3 {
 }
 
 h1 { font-size: var(--fs-h1); letter-spacing: -0.02em; }
-h2 { font-size: var(--fs-h2); letter-spacing: 0.06em; }
+/* 分区标题：字号收一档、不加字距、字重 600 —— 安静靠「比卡片标题小」,
+   不靠把颜色变浅。颜色写 inherit：标题压在深色天气卡上时得跟着底色走，
+   写死成灰色会让白底白字。 */
+h2 { font-size: var(--fs-h2); font-weight: 600; letter-spacing: 0; margin-block-end: var(--sp-2); }
 h3 { font-size: var(--fs-h3); }
 
 /* 标题换行时尽量不让最后一行只剩一两个字 */
@@ -142,10 +154,12 @@ a {
 a:hover { border-bottom-color: var(--accent); }
 
 /* 键盘 Tab 走查时要看得见焦点，别把它删掉 */
+/* 键盘 Tab 走查时要看得见焦点，别把它删掉。
+   这里只描边、绝不动圆角：:focus-visible 的权重比 button/input 高，
+   一旦写 border-radius，按钮和输入框每次聚焦圆角就会从 18px 跳成 2px。 */
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 2px;
 }
 
 ul, ol { list-style: none; }

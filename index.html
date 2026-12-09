@@ -224,12 +224,13 @@
     <!-- 三条建议：由 render.js 从 data/advice.js 读进来，每条画成一个 article -->
     <section aria-labelledby="advice-title">
       <h2 id="advice-title">今天适合这样过</h2>
+      <div id="advice-list"></div>
       <!-- 阶段条：按「自己打了多少次卡」说明现在用的是哪一档建议。
-           文案和 data-stage 都由 render.js 填，没打过卡时是「大众化」。 -->
+           文案和 data-stage 都由 render.js 填，没打过卡时是「大众化」。
+           放在三条建议下面：先把今天该干什么给到，再解释这套建议是怎么来的 -->
       <p id="stage-note" class="stage-note"></p>
       <!-- AI 写好的那三条来自 data/advice-ai.json；命中才显示这一行，没命中页面照样用模板 -->
       <p id="ai-note" class="ai-note" hidden></p>
-      <div id="advice-list"></div>
     </section>
 
     <!-- 一句提醒：不属于三条建议，但和今天有关，用 aside 单独拎出来 -->

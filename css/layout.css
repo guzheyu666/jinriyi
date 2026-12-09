@@ -73,6 +73,16 @@ nav a[aria-current="page"] {
 
 nav a[aria-current="page"] .ico { stroke: var(--accent); }
 
+/* 导航原来只有「当前页」这一种状态，鼠标移上去毫无反应 ——
+   而 layout.css 底部又给它写了 transition，等于一条永远不触发的过渡 */
+nav a:hover { color: var(--ink); }
+
+/* 日历格里那 31 个链接同理：够得着，但看不出来能点 */
+td a:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: var(--radius-sm);
+}
+
 nav {
   position: fixed;
   inset-inline: 0;
@@ -181,18 +191,19 @@ body[data-sky="snow"] {
   --c4: rgba(205, 190, 230, 0.32);
 }
 
-/* 深色模式：同样是多色，只是都压暗，夜里别太花 */
-@media (prefers-color-scheme: dark) {
-  body[data-sky] {
-    --bg: #101917;
-    --bg-top: #1b2723;
-    --bg-mid: #17211e;
-    --bg-bottom: #111a17;
-    --c1: rgba(70, 110, 160, 0.28);
-    --c2: rgba(190, 140, 90, 0.18);
-    --c3: rgba(60, 130, 120, 0.2);
-    --c4: rgba(130, 110, 170, 0.22);
-  }
+/* 深色模式：同样是多色，只是都压暗，夜里别太花。
+   触发条件必须和 base.css 一样看 <html data-theme>，不能看系统偏好 ——
+   用户在设置里选了「浅色」时，系统是深色，天空背景也不该跟着变暗，
+   否则浅色主题配深色背景，正文会糊成一片。 */
+html[data-theme="dark"] body[data-sky] {
+  --bg: #101917;
+  --bg-top: #1b2723;
+  --bg-mid: #17211e;
+  --bg-bottom: #111a17;
+  --c1: rgba(70, 110, 160, 0.28);
+  --c2: rgba(190, 140, 90, 0.18);
+  --c3: rgba(60, 130, 120, 0.2);
+  --c4: rgba(130, 110, 170, 0.22);
 }
 
 /* 纸纹：一层很淡的颗粒，铺在内容下面。
@@ -231,7 +242,8 @@ aside {
 
 aside h2 {
   font-size: var(--fs-s);
-  color: #7a5310;
+  /* 原来写死成 #7a5310：深色模式下这行米色底会跟着变深，棕字就看不清了 */
+  color: var(--ink-warm);
   margin-block-end: var(--sp-1);
 }
 
@@ -368,9 +380,12 @@ td a {
   transition: color 0.18s, background-color 0.18s, border-color 0.18s, box-shadow 0.18s, transform 0.12s;
 }
 
-button:active { transform: scale(0.97); }
+/* 按压回弹也归「动效」管：系统里开了减少动态效果就不缩放 */
+@media (prefers-reduced-motion: no-preference) {
+  button:active { transform: scale(0.97); }
+}
 
-@media (hover: hover) {
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
   section[aria-labelledby="advice-title"] article {
     transition: transform 0.22s ease, box-shadow 0.22s ease;
   }
