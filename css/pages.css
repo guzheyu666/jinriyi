@@ -1289,61 +1289,6 @@ section[aria-labelledby="findings-title"] article {
 /* ---------- 记录页：心情 × 湿度 小图 ---------- */
 /* 趋势这一块也做成卡：日历是卡、发现是卡，中间这块光秃秃地贴在背景上，
    一页里就出现了两种排版语言。统一成卡之后，整页读起来是「一叠」而不是「夹着放」 */
-/* ---------- 账号与云同步（设置页最后一块） ---------- */
-
-.account {
-  margin-block-start: var(--sp-5);
-  padding: var(--sp-4);
-  background: var(--card-bg);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-}
-
-.account h2 { margin-block-end: var(--sp-2); }
-
-/* 一行状态说明：未配置 / 未登录 / 已登录，三种说法都只占一两行 */
-.account-state {
-  margin-block: 0 var(--sp-3);
-  font-size: var(--fs-s);
-  color: var(--ink-2);
-}
-
-.account form p { margin-block: 0 var(--sp-2); }
-
-.account label {
-  font-size: var(--fs-s);
-  color: var(--ink-2);
-}
-
-.account .account-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-  margin-block: var(--sp-3) 0;
-}
-
-.account .account-actions button {
-  min-height: 38px;
-  font-size: var(--fs-s);
-}
-
-/* class 写了 display:flex 就会盖掉浏览器自带的 [hidden]{display:none}，
-   所以这两行必须写：未登录时「备份到云端」那一排不能露出来 */
-.account .account-actions[hidden],
-.account form[hidden] { display: none; }
-
-/* 「正在检查 / 正在备份」这类提示：正常是灰的，出错变重点色 */
-.account .tip[data-bad="1"] { color: var(--accent); }
-
-.account-note {
-  margin-block: var(--sp-3) 0;
-  font-size: var(--fs-2xs);
-  line-height: 1.7;
-  color: var(--ink-2);
-}
-
 /* 记录页顶部两块提示：一块是「还没有记录」的引导，一块是示例模式的声明。
    示例模式必须一眼看得出来 —— 否则就等于拿别人的记录冒充你的。 */
 .demo-empty,

@@ -124,36 +124,6 @@
 
     </form>
 
-    <!-- 账号与云同步：登录之后把本机的记录、档案和设置备份到云端，换设备能接着用。
-         没有自己的服务器：用的是 Supabase 的托管登录和数据库，前端只发 HTTPS 请求。
-         key 写在 js/cloud-config.js 里（公开的匿名 key，权限由数据库的行级策略限制），
-         所以别人拿到它也读不到你的数据。 -->
-    <section aria-labelledby="account-title" class="account" id="account">
-      <h2 id="account-title">账号与云同步</h2>
-      <p class="account-state" id="account-state">正在检查登录状态…</p>
-
-      <!-- 登录/注册：单独一个表单，不放在上面那个设置表单里（表单不能嵌套） -->
-      <form action="#" method="post" id="account-form" hidden>
-        <p><label for="account-email">邮箱</label></p>
-        <p><input type="email" id="account-email" name="email" autocomplete="email" placeholder="you@example.com"></p>
-        <p><label for="account-password">密码（至少 6 位）</label></p>
-        <p><input type="password" id="account-password" name="password" autocomplete="current-password" placeholder="至少 6 位"></p>
-        <p class="account-actions">
-          <button type="submit">登录</button>
-          <button type="button" id="account-signup">注册</button>
-        </p>
-      </form>
-
-      <p class="account-actions" id="account-signedin" hidden>
-        <button type="button" id="account-push">备份到云端</button>
-        <button type="button" id="account-pull">从云端恢复</button>
-        <button type="button" id="account-signout">退出登录</button>
-      </p>
-
-      <p class="tip" id="account-tip"></p>
-      <p class="account-note">备份的是打卡记录、档案、设置和知识卡投票；恢复会覆盖这台设备当前的数据。密码交给云端登录服务校验，这台设备的浏览器里只留一份登录凭证，点「退出登录」就清掉。</p>
-    </section>
-
   </main>
 
   <footer>
@@ -167,9 +137,6 @@
   <script src="js/weather-api.js" defer></script>
   <script src="js/nav.js" defer></script>
   <script src="js/render.js" defer></script>
-  <!-- 账号与云同步：配置在 cloud-config.js，逻辑在 cloud.js（只这一页需要） -->
-  <script src="js/cloud-config.js" defer></script>
-  <script src="js/cloud.js" defer></script>
 
 </body>
 </html>
