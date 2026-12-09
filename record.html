@@ -47,6 +47,18 @@
 
   <main>
 
+    <!-- 一个刚打开的人，记录一定是空的 —— 这里不拿示例数据冒充「你的记录」。
+         想先看看有记录时长什么样，得自己点一下，而且页面上会一直挂着「示例」的标记。 -->
+    <p class="demo-empty" id="demo-empty" hidden>
+      还没有任何记录。去打卡记下今天，这里会一天天长出来。
+      <button type="button" id="demo-load">先看看有记录时的样子</button>
+    </p>
+
+    <p class="demo-banner" id="demo-banner" hidden>
+      <strong>示例数据</strong> · 下面这些不是你记的，是用来给你看个样子的。
+      <button type="button" id="demo-clear">清掉示例</button>
+    </p>
+
     <!-- 日历：这种「行列对齐的数据」用 table 才是对的，不是排版偷懒 -->
     <section aria-labelledby="calendar-title">
       <!-- 翻月：两个按钮夹着月份。按钮上不写 onclick，事件在 render.js 里接 -->
@@ -91,7 +103,7 @@
       </table>
       <p><small>有记录的日子，日期下面跟一行心情，点一天能看那天的简报；空格子＝那天没打卡。</small></p>
       <!-- 这个月一条记录都没有时，由 render.js 把这块显示出来 -->
-      <p id="calendar-empty" class="empty-box" hidden>这个月还没有打卡记录。<a href="checkin.html">去补一条</a></p>
+      <p id="calendar-empty" class="empty-box" hidden>这个月还没有记录。<a href="checkin.html">去记录今天</a></p>
     </section>
 
     <!-- 某一天的简报：一开始是 hidden（藏起来），点日历上有记录的那一天，
@@ -142,7 +154,7 @@
   </main>
 
   <footer>
-    <p>没打过卡时，这里显示的是 示例数据；自己打过卡之后，显示的就是本机存的真实记录。</p>
+    <p>记录只存在这台设备上。清掉浏览器数据就没了，记得用上面的「导出记录」留一份。</p>
     <p>2026 淳阳项目组前端第一轮 · 今日宜</p>
   </footer>
 

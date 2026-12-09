@@ -1066,14 +1066,11 @@
         track.appendChild(seg);
       }
 
-      // 一次都没打过卡：直接说清「记录页里那 9 天是示例数据」，
-      // 否则首页写「已记录 0 次」、记录页却有 9 天，自己跟自己打架
+      // 一次都没打过卡：就直说「还没记录」，别再解释示例数据的事了
+      // ——记录页现在只在本人主动点开时才显示示例，默认是空的
       if (STAGE.n === 0) {
         el.setAttribute('data-stage', 'mass');
-        // 天数从示例数据里数出来：写死成 9 会和 data 里的实际天数对不上
-        var mockDays = (window.JRYI_MOCK && window.JRYI_MOCK.checkins)
-          ? Object.keys(window.JRYI_MOCK.checkins).length : 0;
-        el.textContent = '还没打过卡。我的记录里那 ' + mockDays + ' 天是示例，满 7 次才开始按你的档案说。';
+        el.textContent = '还没打过卡，先按通用建议来。满 7 次才开始按你的档案说。';
         el.insertBefore(track, el.firstChild);
         el.insertBefore(document.createTextNode(' '), el.firstChild.nextSibling);
         var go0 = make('a', '去打卡');
@@ -1359,8 +1356,36 @@
 
   if (page === 'record') {
     var stored = readJSON(KEY);
-    var records = Object.keys(stored).length ? stored : (window.JRYI_MOCK ? window.JRYI_MOCK.checkins : {});
-    var feedbackAll = readJSON(FEEDBACK_KEY);   // 哪天对哪条建议点了「照做了/没照做」
+    var hasOwn = Object.keys(stored).length > 0;
+
+    // 示例数据只在本人点过「先看看」时才出现，而且页面上会一直挂着「这不是你的」标记。
+    // 不能默认拿示例数据顶上：一个刚打开的人，记录本来就该是空的。
+    // 拿别人的记录当成「你的记录」，这个产品所有「说得出来为什么」的话就都白说了。
+    var DEMO_KEY = 'jryi.demo';
+    var demoOn = false;
+    try { demoOn = localStorage.getItem(DEMO_KEY) === '1'; } catch (e) {}
+    var mockRecords = (window.JRYI_MOCK && window.JRYI_MOCK.checkins) ? window.JRYI_MOCK.checkins : {};
+    var isDemo = !hasOwn && demoOn && Object.keys(mockRecords).length > 0;
+
+    var records = isDemo ? mockRecords : stored;
+    var feedbackAll = readJSON(FEEDBACK_KEY);
+
+    // 顶部两块提示：什么都没有的时候教他去打第一次卡；示例模式下一直标着「这不是你的」
+    var demoEmpty = document.getElementById('demo-empty');
+    var demoBanner = document.getElementById('demo-banner');
+    if (demoEmpty) demoEmpty.hidden = hasOwn || isDemo;
+    if (demoBanner) demoBanner.hidden = !isDemo;
+
+    var demoLoadBtn = document.getElementById('demo-load');
+    if (demoLoadBtn) demoLoadBtn.addEventListener('click', function () {
+      try { localStorage.setItem(DEMO_KEY, '1'); } catch (e) {}
+      location.reload();
+    });
+    var demoClearBtn = document.getElementById('demo-clear');
+    if (demoClearBtn) demoClearBtn.addEventListener('click', function () {
+      try { localStorage.removeItem(DEMO_KEY); } catch (e) {}
+      location.reload();
+    });
 
     var title = document.getElementById('calendar-title');
     var caption = document.querySelector('table caption');
@@ -1764,6 +1789,19 @@
         var key = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
         days.push({ key: key, d: d, rec: records[key] || null });
       }
+
+      // 14 天里一天都没记：别画 14 根灰柱子糊弄人，那看着像数据。
+      // 直接说清楚这里以后会长出什么，图例也一起收掉。
+      var anyRecord = false;
+      for (var a = 0; a < days.length; a++) { if (days[a].rec) { anyRecord = true; break; } }
+      var legend = document.querySelector('.trend-legend');
+      if (!anyRecord) {
+        host.innerHTML = '<p class="chart-empty">最近 14 天还没有记录。' +
+          '记几天之后，这里会把心情和湿度画在一起，看得见哪几天不一样。</p>';
+        if (legend) legend.hidden = true;
+        return;
+      }
+      if (legend) legend.hidden = false;
 
       var W = 300, H = 92, LABEL_H = 18, padL = 3, padR = 3;
       var slot = (W - padL - padR) / days.length;

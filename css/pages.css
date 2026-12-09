@@ -1231,7 +1231,7 @@ td[data-mood="5"] i { color: var(--accent); }
 #day-brief[hidden] { display: none; }
 
 #day-brief h2 {
-  font-size: var(--fs-h3);
+  font-size: var(--fs-lead);
   margin-block-end: var(--sp-3);
 }
 
@@ -1272,11 +1272,8 @@ section[aria-labelledby="findings-title"] {
   padding-block-start: 0;
 }
 
-section[aria-labelledby="findings-title"] h2 {
-  font-size: var(--fs-s);
-  color: var(--ink-2);
-  letter-spacing: 0.06em;
-}
+/* 发现区的标题和其它分区标题一档，不再单独写小 */
+section[aria-labelledby="findings-title"] h2 { margin-block-end: var(--sp-2); }
 
 section[aria-labelledby="findings-title"] article {
   background: var(--card-bg);
@@ -1292,6 +1289,53 @@ section[aria-labelledby="findings-title"] article {
 /* ---------- 记录页：心情 × 湿度 小图 ---------- */
 /* 趋势这一块也做成卡：日历是卡、发现是卡，中间这块光秃秃地贴在背景上，
    一页里就出现了两种排版语言。统一成卡之后，整页读起来是「一叠」而不是「夹着放」 */
+/* 记录页顶部两块提示：一块是「还没有记录」的引导，一块是示例模式的声明。
+   示例模式必须一眼看得出来 —— 否则就等于拿别人的记录冒充你的。 */
+.demo-empty,
+.demo-banner {
+  margin-block: 0 var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius);
+  font-size: var(--fs-xs);
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.demo-empty {
+  background: var(--card-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-card);
+}
+
+.demo-empty[hidden],
+.demo-banner[hidden] { display: none; }
+
+.demo-empty button,
+.demo-banner button {
+  min-height: 30px;
+  margin-inline-start: var(--sp-2);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-xs);
+  border-radius: 999px;
+}
+
+.demo-banner {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.demo-banner strong { color: var(--ink-warm); }
+
+/* 图：一天都没记的时候用来顶替那张空图 */
+.chart-empty {
+  margin: 0;
+  padding: var(--sp-4) 0;
+  font-size: var(--fs-xs);
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
 .trend-card {
   margin-block-start: var(--sp-5);
   padding: var(--sp-4);

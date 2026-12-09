@@ -15,4 +15,4 @@ app-android/assets/www/
 # 截图与临时探针：本地验证用，不进仓库
 _shots/
 __probe.html
-__seed.html
+__seed*.html
