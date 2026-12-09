@@ -71,7 +71,7 @@ step("aapt2 link（生成基础 APK）", [
     "--min-sdk-version", "24",
     "--target-sdk-version", "34",
     "--version-code", "6",
-    "--version-name", "1.8",
+    "--version-name", "1.9",
     "--auto-add-overlay",
 ])
 
