@@ -115,6 +115,30 @@
     });
   }
 
+  /* ---------- 经纬度 → 地名 ----------
+     Open-Meteo 只有「城市名 → 坐标」，没有反过来的。定位之后要让人看见
+     「我到底在哪」，所以借一个不需要密钥的公开接口。查不到就返回 null，
+     坐标照样能查天气，只是界面上写「当前位置」——定不了名不该影响主流程。 */
+  var REVERSE_URL = 'https://api.bigdatacloud.net/data/reverse-geocode-client';
+
+  function reverse(lat, lon) {
+    var url = REVERSE_URL + '?latitude=' + lat + '&longitude=' + lon + '&localityLanguage=zh';
+    return getJSON(url).then(function (d) {
+      var city = d.city || d.locality || d.principalSubdivision || '';
+      if (!city) return null;
+
+      // 区县：优先从行政区列表里挑「区 / 县 / 旗」，和城市重名的不算
+      var district = '';
+      var list = (d.localityInfo && d.localityInfo.administrative) || [];
+      for (var i = list.length - 1; i >= 0 && !district; i--) {
+        var nm = (list[i] && list[i].name) || '';
+        if (nm && nm !== city && /[区县旗]$/.test(nm)) district = nm;
+      }
+      if (!district && d.locality && d.locality !== city) district = d.locality;
+      return { city: city, district: district };
+    }).catch(function () { return null; });
+  }
+
   /* ---------- 第二步：经纬度 → 当前天气 ---------- */
 
   function forecastURL(lat, lon, useCma) {
@@ -313,6 +337,9 @@
   }
 
   window.JRYI_WEATHER_API = {
+    // 经纬度 → { city, district }，查不到给 null
+    reverse: reverse,
+
     load: function (opts) {
       var city = ((opts && opts.city) || '').trim();
       var district = ((opts && opts.district) || '').trim();

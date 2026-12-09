@@ -108,6 +108,27 @@
   }
 
   // 表单末尾那句提示；没有就现做一个
+  /* 定位拿到坐标之后，顺手问一下这是哪儿。
+     三处「用当前位置」都走这一个：没问到地名也把坐标交回去，
+     因为能不能查到地名不该决定天气能不能查。 */
+  function resolvePlace(pos) {
+    var lat = Number(pos.coords.latitude.toFixed(4));
+    var lon = Number(pos.coords.longitude.toFixed(4));
+    var api = window.JRYI_WEATHER_API;
+    if (!api || !api.reverse) return Promise.resolve({ lat: lat, lon: lon, place: null });
+    return api.reverse(lat, lon).then(function (place) {
+      return { lat: lat, lon: lon, place: place };
+    }).catch(function () {
+      return { lat: lat, lon: lon, place: null };
+    });
+  }
+
+  // 地名拼成一行字：杭州 西湖区 / 杭州
+  function placeLabel(place) {
+    if (!place || !place.city) return '';
+    return place.city + (place.district || '');   // 中文地名直接连着写，中间不要空格
+  }
+
   function getTip(form) {
     var tip = form.querySelector('.tip');
     if (!tip) {
@@ -341,6 +362,14 @@
         return p;
       }
 
+      // 定位拿到的坐标和地名：点了「用当前位置」才有效，手动改城市就作废
+      var obUseCoords = false, obLat = null, obLon = null;
+      var obCityInput = document.getElementById('ob-city');
+      var obDistrictInput = document.getElementById('ob-district');
+      if (obCityInput) {
+        obCityInput.addEventListener('input', function () { obUseCoords = false; });
+      }
+
       function saveSettings() {
         var cityEl = document.getElementById('ob-city');
         var districtEl = document.getElementById('ob-district');
@@ -350,9 +379,16 @@
         var st = readJSON(SETTINGS_KEY);
         st.city = city;
         st.district = district;
-        st.useCoords = false;
-        delete st.lat;
-        delete st.lon;
+        // 定位拿到的坐标：只要没手动改过城市，就留着按坐标查天气
+        if (obUseCoords && typeof obLat === 'number' && typeof obLon === 'number') {
+          st.lat = obLat;
+          st.lon = obLon;
+          st.useCoords = true;
+        } else {
+          st.useCoords = false;
+          delete st.lat;
+          delete st.lon;
+        }
         if (!st.way) st.way = 'in';
         if (!st.time) st.time = '07:30';
         writeJSON(SETTINGS_KEY, st);
@@ -387,32 +423,43 @@
         });
       }
 
-      // 「用当前位置」：拿到坐标就存起来，直接重载（定位比手填城市准）
+      // 「用当前位置」：拿到坐标不等于知道自己在哪。
+      // 先问出地名、填进上面的输入框、写在按钮下面，让人核对一眼再点下一步，
+      // 不再一按就跳走 —— 那句「已记下当前位置」原来只在设置页出现，这里什么都没有。
       var locBtn = document.getElementById('ob-locate');
       if (locBtn && 'geolocation' in navigator) {
         locBtn.addEventListener('click', function () {
           locBtn.disabled = true;
           locBtn.textContent = '正在定位…';
+          var tip = document.getElementById('ob-locate-tip');
+          if (tip) { tip.hidden = false; tip.textContent = '正在确认你在哪个城市…'; }
           navigator.geolocation.getCurrentPosition(
             function (pos) {
-              var st = readJSON(SETTINGS_KEY);
-              st.city = st.city || '';
-              st.district = st.district || '';
-              st.lat = Number(pos.coords.latitude.toFixed(4));
-              st.lon = Number(pos.coords.longitude.toFixed(4));
-              st.useCoords = true;
-              if (!st.way) st.way = 'in';
-              if (!st.time) st.time = '07:30';
-              writeJSON(SETTINGS_KEY, st);
-              // 位置拿到了也把这一路的答案存下来，别让人重填
-              writeJSON(PROFILE_KEY, collectProfile());
-              done();
+              resolvePlace(pos).then(function (r) {
+                obLat = r.lat;
+                obLon = r.lon;
+                obUseCoords = true;
+                if (r.place) {
+                  if (obCityInput && r.place.city) obCityInput.value = r.place.city;
+                  if (obDistrictInput && r.place.district) obDistrictInput.value = r.place.district;
+                }
+                if (tip) {
+                  tip.hidden = false;
+                  tip.textContent = r.place
+                    ? '已定位到：' + placeLabel(r.place) + '。不对就在上面手改。'
+                    : '拿到坐标了，但没查到地名。上面手动填一个城市更稳妥。';
+                }
+                locBtn.disabled = false;
+                locBtn.textContent = '重新定位';
+              });
             },
             function () {
               locBtn.disabled = false;
               locBtn.textContent = '用当前位置';
-              var tip = document.getElementById('ob-locate-tip');
-              if (tip) tip.hidden = false;
+              if (tip) {
+                tip.hidden = false;
+                tip.textContent = '没拿到位置（可能拒绝了授权）。上面手动填城市也一样。';
+              }
             }
           );
         });
@@ -461,14 +508,25 @@
         locateBtn.addEventListener('click', function () {
           var tip = getTip(form);
           tip.textContent = '正在请求位置权限…';
+          locateBtn.disabled = true;
           navigator.geolocation.getCurrentPosition(
             function (pos) {
-              lat = Number(pos.coords.latitude.toFixed(4));
-              lon = Number(pos.coords.longitude.toFixed(4));
-              useCoords = true;
-              tip.textContent = '已记下当前位置，点保存后生效。';
+              resolvePlace(pos).then(function (r) {
+                lat = r.lat;
+                lon = r.lon;
+                useCoords = true;
+                if (r.place) {
+                  if (r.place.city) cityInput.value = r.place.city;
+                  if (r.place.district) districtInput.value = r.place.district;
+                  tip.textContent = '已定位到：' + placeLabel(r.place) + '。点保存后生效。';
+                } else {
+                  tip.textContent = '拿到坐标了，但没查到地名。点保存后仍按定位查天气。';
+                }
+                locateBtn.disabled = false;
+              });
             },
             function () {
+              locateBtn.disabled = false;
               tip.textContent = '没拿到位置（可能拒绝了授权），直接手填城市名吧。';
             }
           );
@@ -2114,15 +2172,27 @@
         locateBtn.addEventListener('click', function () {
           var tip = getTip(sForm);
           tip.textContent = '正在请求位置权限…';
+          locateBtn.disabled = true;
           navigator.geolocation.getCurrentPosition(
             function (pos) {
-              savedLat = Number(pos.coords.latitude.toFixed(4));
-              savedLon = Number(pos.coords.longitude.toFixed(4));
-              useCoords = true;
-              tip.textContent = '已记下当前位置（北纬 ' + savedLat + '，东经 ' + savedLon +
-                '），点保存后首页按这个坐标查天气。';
+              resolvePlace(pos).then(function (r) {
+                savedLat = r.lat;
+                savedLon = r.lon;
+                useCoords = true;
+                if (r.place) {
+                  // 回填城市，区县选项跟着城市重画一遍，再尽量把区县也选上
+                  if (r.place.city) cityInput.value = r.place.city;
+                  fillDistricts(r.place.district || '');
+                  tip.textContent = '已定位到：' + placeLabel(r.place) +
+                    '。点保存后生效，不对就在上面改。';
+                } else {
+                  tip.textContent = '拿到坐标了，但没查到地名。点保存后仍按这个坐标查天气。';
+                }
+                locateBtn.disabled = false;
+              });
             },
             function () {
+              locateBtn.disabled = false;
               tip.textContent = '没拿到位置（可能拒绝了授权，或浏览器不支持），直接手填城市名吧。';
             }
           );
