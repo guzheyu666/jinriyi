@@ -1400,6 +1400,26 @@ section[aria-labelledby="findings-title"] article {
 .conf-medium { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
 .conf-low { background: color-mix(in srgb, var(--ink-2) 14%, transparent); color: var(--ink-2); }
 .finding-detail { font-size: var(--fs-s); margin-block: var(--sp-2) var(--sp-1); }
+/* 「照做之后」用和「发现」一样的卡片：两块都是这个产品的证据，外观不要分家。
+   卡片里那几个类（.finding-head / .finding-cmp / .cmp-*）是全站通用的类名，
+   所以这里只需要把「卡片」这一层补上。 */
+section[aria-labelledby="outcome-title"] article {
+  background: var(--card-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-4);
+  margin-block-start: var(--sp-3);
+  box-shadow: var(--shadow-card);
+}
+
+.outcome-note {
+  margin-block: var(--sp-2) 0;
+  font-size: var(--fs-xs);
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
 /* 发现区开头那句统一说明：整块只出现一次，比每条底下各挂一句干净得多 */
 .findings-lede {
   font-size: var(--fs-xs);

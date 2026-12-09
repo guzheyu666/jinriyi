@@ -1426,7 +1426,9 @@
     var isDemo = !hasOwn && demoOn && Object.keys(mockRecords).length > 0;
 
     var records = isDemo ? mockRecords : stored;
-    var feedbackAll = readJSON(FEEDBACK_KEY);
+    // 示例模式下连「照做了」的答案也一起换成示例的，否则这块永远是空的
+    var feedbackAll = isDemo ? ((window.JRYI_MOCK && window.JRYI_MOCK.feedback) || {})
+      : readJSON(FEEDBACK_KEY);
 
     // 顶部两块提示：什么都没有的时候教他去打第一次卡；示例模式下一直标着「这不是你的」
     var demoEmpty = document.getElementById('demo-empty');
@@ -1832,6 +1834,111 @@
         host2.appendChild(emptyBox('还比不出什么。多记几天，并且顺手勾一下「今天这些有几条」，才能看出「有这个条件时是不是更常出现」。'));
       }
     }
+
+    /* ---------- 照做之后：把「建议 → 行动 → 结果」这一段接上 ----------
+       首页每条建议下面都有「照做了 / 没照做」，但那个答案一直躺着没被用过。
+       这一块回答一个更硬的问题：按建议做了的那几天，和没做的日子，心情一样吗？
+       写法和「发现」一样：两组对比、标出样本天数、只写同时出现，不是原因。 */
+    (function paintOutcome() {
+      var host = document.getElementById('outcome-list');
+      if (!host) return;
+      host.innerHTML = '';
+
+      var lede = document.getElementById('outcome-lede');
+      var GROUPS = [{ k: 'wear', name: '穿' }, { k: 'eat', name: '吃' }, { k: 'do', name: '做' }];
+      var answers = 0, doneCount = 0;
+      var rows = [];
+
+      for (var i = 0; i < GROUPS.length; i++) {
+        var g = GROUPS[i];
+        var doneMood = [], skipMood = [];
+        for (var date in feedbackAll) {
+          if (!feedbackAll.hasOwnProperty(date)) continue;
+          var v = (feedbackAll[date] || {})[g.k];
+          if (!v) continue;
+          answers++;
+          if (v === 'done') doneCount++;
+          // 只比「那天记了心情」的日子：没记的日子没有结果可比
+          var rec = records[date];
+          if (!rec || !rec.mood) continue;
+          if (v === 'done') doneMood.push(rec.mood);
+          else skipMood.push(rec.mood);
+        }
+        if (doneMood.length + skipMood.length > 0) {
+          rows.push({ name: g.name, done: doneMood, skip: skipMood });
+        }
+      }
+
+      if (!rows.length) {
+        host.appendChild(emptyBox('还没点过「照做了 / 没照做」。在首页每条建议下面点一次，' +
+          '这里就能看出照做的那几天和没做的日子有什么不一样。'));
+        if (lede) lede.hidden = true;
+        return;
+      }
+
+      if (lede) {
+        lede.hidden = false;
+        lede.textContent = '你一共给建议表过 ' + answers + ' 次态，其中照做 ' + doneCount +
+          ' 次。下面把「照做了的日子」和「没照做的日子」并排放在一起。';
+      }
+
+      function mean(arr) {
+        var sum = 0;
+        for (var j = 0; j < arr.length; j++) sum += arr[j];
+        return arr.length ? sum / arr.length : 0;
+      }
+
+      for (var r = 0; r < rows.length; r++) {
+        var row = rows[r];
+        var nA = row.done.length, nB = row.skip.length;
+        var art = make('article');
+
+        var title;
+        // 两组各 2 天以上才敢说差多少；否则只报天数，别拿 1 天当结论
+        if (nA >= 2 && nB >= 2) {
+          var gap = mean(row.done) - mean(row.skip);
+          title = '照做「' + row.name + '」的日子，心情' +
+            (Math.abs(gap) < 0.2 ? '和没做的差不多'
+              : '平均' + (gap > 0 ? '高 ' : '低 ') + Math.abs(gap).toFixed(1) + ' 分');
+        } else {
+          title = '「' + row.name + '」：照做的日子还太少，先比不出来';
+        }
+
+        var head = make('p', '', 'finding-head');
+        head.appendChild(make('h3', title));
+        art.appendChild(head);
+
+        // 两列：照做了 / 没照做。和「发现」用的是同一套样式，读法也一样
+        var cmp = make('div', '', 'finding-cmp');
+        var colA = make('div', '', 'cmp-col cmp-with');
+        colA.appendChild(make('span', '照做了', 'cmp-key'));
+        var valA = make('strong', nA ? '平均 ' + mean(row.done).toFixed(1) + ' 分' : '—', 'cmp-val');
+        valA.appendChild(make('small', ' ' + nA + ' 天'));
+        colA.appendChild(valA);
+        cmp.appendChild(colA);
+
+        var colB = make('div', '', 'cmp-col cmp-without');
+        colB.appendChild(make('span', '没照做', 'cmp-key'));
+        var valB = make('strong', nB ? '平均 ' + mean(row.skip).toFixed(1) + ' 分' : '—', 'cmp-val');
+        valB.appendChild(make('small', ' ' + nB + ' 天'));
+        colB.appendChild(valB);
+        cmp.appendChild(colB);
+        art.appendChild(cmp);
+
+        // 样本太少就别下结论，直接说还差多少
+        var note;
+        if (nA < 2 || nB < 2) {
+          note = '两边的日子都太少（各 2 天以上才敢比），先当个参考。';
+        } else if (Math.abs(mean(row.done) - mean(row.skip)) < 0.2) {
+          note = '两边差得不多。只说明同时出现，不是「照做让心情变好」的证据。';
+        } else {
+          note = '只说明照做和心情同时出现，不是原因——也可能本来心情好的日子更容易照做。';
+        }
+        art.appendChild(make('p', note, 'outcome-note'));
+
+        host.appendChild(art);
+      }
+    })();
 
     /* ---------- 最近 14 天：心情 × 湿度，一张内联 SVG ----------
        不引图表库：14 个点，手画几十行比引 ECharts 便宜得多。

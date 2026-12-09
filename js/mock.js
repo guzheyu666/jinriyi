@@ -38,5 +38,26 @@ window.JRYI_MOCK = {
       weather: { sky: 'cloudy', temp: 16, feel: 15, humidity: 62, rain: false } },
     '2026-12-07': { mood: 2, body: ['head', 'skin'], factors: ['bad_sleep', 'ac'], note: '',
       weather: { sky: 'rain', temp: 12, feel: 10, humidity: 89, rain: true } }
+  },
+
+  /* 「照做了 / 没照做」的示例答案：日期和上面的记录一一对上。
+     故意做出三种情况，好让人一眼看出这块逻辑是怎么判的：
+       · 做：照做的日子心情明显高（样本 5 天 vs 8 天）
+       · 穿：两边差不多（4 天 vs 5 天），结论就该写「差不多」
+       · 吃：只有 1 天照做，样本不够，只报天数不下结论 */
+  feedback: {
+    '2026-11-25': { wear: 'done', eat: 'skip', do: 'skip' },
+    '2026-11-26': { wear: 'skip', eat: 'skip', do: 'done' },
+    '2026-11-27': { wear: 'skip', eat: 'skip', do: 'skip' },
+    '2026-11-28': { wear: 'skip', eat: 'skip', do: 'skip' },
+    '2026-11-29': { wear: '',     eat: '',     do: 'skip' },
+    '2026-11-30': { wear: '',     eat: '',     do: 'skip' },
+    '2026-12-01': { wear: 'skip', eat: 'done', do: 'done' },
+    '2026-12-02': { wear: 'done', eat: '',     do: 'done' },
+    '2026-12-03': { wear: '',     eat: '',     do: 'skip' },
+    '2026-12-04': { wear: 'done', eat: '',     do: 'skip' },
+    '2026-12-05': { wear: 'done', eat: '',     do: 'done' },
+    '2026-12-06': { wear: 'skip', eat: '',     do: 'done' },
+    '2026-12-07': { wear: '',     eat: '',     do: 'skip' }
   }
 };
