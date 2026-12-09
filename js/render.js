@@ -598,11 +598,11 @@
       if (wTitle) {
         if (w.loading) {
           wTitle.textContent = w.failed
-            ? (w.city + ' 的天气没取到')
+            ? (w.city + '的天气没取到')
             : ('正在获取' + w.city + '的天气…');
         } else {
           wTitle.textContent = hasWeather
-            ? '今天' + (w.city || city) + (district ? '·' + district : '') + '是' + w.condition
+            ? '今天' + (w.city || city) + (district || '') + '是' + w.condition
             : '今天还没拿到天气';
         }
       }
@@ -744,11 +744,13 @@
 
       var wMeta = document.getElementById('weather-meta');
       if (wMeta) {
+        // 没有更新时间时不要把「— · 」挂在句首：那行是给人看的，不是给程序看的
+        var stamp = w.updatedAt ? w.updatedAt + ' 更新 · ' : '';
         if (w.loading) wMeta.textContent = w.failed ? '检查一下网络，刷新页面重试。' : '正在连天气接口，几秒后自动更新。';
         else if (!hasWeather) wMeta.textContent = '天气数据没取到，先看下面的建议和记录。';
-        else if (w.stale) wMeta.textContent = '更新于 ' + (w.updatedAt || '—') + ' · 上次拿到的数据，正在刷新';
-        else if (w.live) wMeta.textContent = '更新于 ' + (w.updatedAt || '—') + ' · Open-Meteo（' + (w.source || '默认模型') + '）';
-        else wMeta.textContent = '更新于 ' + (w.updatedAt || '—') + ' · 模拟数据';
+        else if (w.stale) wMeta.textContent = stamp + '上次拿到的数据，正在刷新';
+        else if (w.live) wMeta.textContent = stamp + 'Open-Meteo（' + (w.source || '默认模型') + '）';
+        else wMeta.textContent = stamp + '示例数据';
       }
 
       // 记下「现在画的是哪份天气」：建议文案、一句提醒、知识卡都从这里取数
@@ -841,7 +843,7 @@
           var wMeta = document.getElementById('weather-meta');
           if (wMeta) wMeta.textContent = cachedWeather
             ? '天气接口没连上，显示的是上次拿到的数据。'
-            : '天气接口没连上，先用本地模拟数据。';
+            : '天气接口没连上，先显示示例数据。';
         });
     }
 
@@ -1045,8 +1047,8 @@
 
       var say = {
         mass: '只用公开气象指数和常见常识，记录还太少，先不猜你的档案。',
-        bridge: '开始掺你自己的记录：个人记录约四成，群体统计五成，留一成给没试过的。',
-        close: '以你自己的规律为主：个人记录约六成，群体统计三成，留一成给没试过的。'
+        bridge: '已经开始用你填的档案了：同样是阴天，说法会跟着你的情况变。',
+        close: '档案用得最足的一档：说法基本按你的情况来，常识只做兜底。'
       };
 
       // 三段进度：一行小字说不清「我现在第几档」，画出来一眼就懂。
@@ -1068,7 +1070,10 @@
       // 否则首页写「已记录 0 次」、记录页却有 9 天，自己跟自己打架
       if (STAGE.n === 0) {
         el.setAttribute('data-stage', 'mass');
-        el.textContent = '还没打过卡。记录页那 9 天是示例，满 7 次才开始按你的档案说。';
+        // 天数从示例数据里数出来：写死成 9 会和 data 里的实际天数对不上
+        var mockDays = (window.JRYI_MOCK && window.JRYI_MOCK.checkins)
+          ? Object.keys(window.JRYI_MOCK.checkins).length : 0;
+        el.textContent = '还没打过卡。我的记录里那 ' + mockDays + ' 天是示例，满 7 次才开始按你的档案说。';
         el.insertBefore(track, el.firstChild);
         el.insertBefore(document.createTextNode(' '), el.firstChild.nextSibling);
         var go0 = make('a', '去打卡');
@@ -1165,10 +1170,10 @@
 
     function profilePhrase() {
       var words = profileSummary(readJSON(PROFILE_KEY));
-      if (!words.length) return '你还没填过档案，先按大多数人能穿的来给。';
+      if (!words.length) return '你还没填过档案，先按大多数人的情况来给。';
       // 首页在大众化阶段不拿档案说事，知识卡也不能自己打自己脸：这里跟首页保持一致
       if (stageInfo().id === 'mass') {
-        return '记录还少，先按大多数人能穿的来说；等打卡攒到第 7 次，再按你在档案里填的「' + words.join('、') + '」来说。';
+        return '记录还少，先按大多数人的情况来说；等打卡攒到第 7 次，再按你在档案里填的「' + words.join('、') + '」来说。';
       }
       return '你在档案里填的是「' + words.join('、') + '」，所以';
     }
@@ -1474,7 +1479,7 @@
       briefList.appendChild(make('dt', '心情'));
       briefList.appendChild(make('dd', MOOD[record.mood] || '没记'));
 
-      var bodyText = '没勾';
+      var bodyText = '没有不适';
       if (record.body && record.body.length) {
         var words = [];
         for (var b = 0; b < record.body.length; b++) words.push(BODY[record.body[b]] || record.body[b]);

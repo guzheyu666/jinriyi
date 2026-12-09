@@ -47,7 +47,7 @@
 
   <main>
 
-    <p>睡前十秒，记一下今天。</p>
+    <p>睡前十秒，记下今天。</p>
 
     <!-- 表单：一组问题一个 fieldset，fieldset 的 legend 就是这组问题的标题。
          选项用了「胶囊」（.chip）：本质还是 radio/checkbox，只是样子换成整块可点的胶囊，
@@ -78,7 +78,7 @@
       <!-- 因子：学 Bearable / Daylio 的做法 —— 只记「我今天怎么样」算不出原因，
            还要记「今天发生了什么」。这些勾选会和当天的天气一起存下来，后面才能做对比。 -->
       <fieldset>
-        <legend>今天这些有几条（可多选，没有就不勾）</legend>
+        <legend>今天有没有这些情况（可多选，没有就都不勾）</legend>
         <p class="chips">
           <label class="chip"><input type="checkbox" name="factor" value="bad_sleep"><span>没睡好</span></label>
           <label class="chip"><input type="checkbox" name="factor" value="out_long"><span>出门很久</span></label>
@@ -111,7 +111,7 @@
   </main>
 
   <footer>
-    <p>页面里的记录存在这台电脑的浏览器里（localStorage），换台设备就看不到。</p>
+    <p>页面里的记录存在这台设备的浏览器里（localStorage），换台设备就看不到。</p>
     <p>2026 淳阳项目组前端第一轮 · 今日宜</p>
   </footer>
 
