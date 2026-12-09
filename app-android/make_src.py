@@ -47,7 +47,7 @@ import java.io.InputStream;
 public class MainActivity extends Activity {
 
     private static final String HOST = "app.local";
-    private static final String APP_VERSION = "1.9";
+    private static final String APP_VERSION = "2.0";
     private WebView web;
 
     @Override
@@ -246,8 +246,8 @@ io.open(os.path.join(APP, "src", "com", "guzheyu", "jinriyi", "MainActivity.java
 manifest = '''<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.guzheyu.jinriyi"
-    android:versionCode="10"
-    android:versionName="1.9">
+    android:versionCode="11"
+    android:versionName="2.0">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
